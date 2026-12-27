@@ -171,15 +171,6 @@ enum MoveClassification: String, Codable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    func displayName(isTR: Bool) -> String {
-        switch self {
-        case .classicGreen: return isTR ? "Klasik Yeşil" : "Classic Green"
-        case .tournamentBlue: return isTR ? "Turnuva Mavi" : "Tournament Blue"
-        case .walnut: return isTR ? "Ahşap" : "Wood"
-        case .darkSlate: return isTR ? "Koyu Taş" : "Dark Slate"
-        }
-    }
-
     var symbol: String {
         switch self {
         case .brilliant: return "!!"
