@@ -37,11 +37,13 @@ jobs:
           ar rcs ../libstockfish.a $(find . -name '*.cpp.o')
           ls -lh ../libstockfish.a
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Generate Xcode Project
-        run: xcodegen generate
+      - name: Install XcodeGen & Generate Xcode Project
+        run: |
+          curl -fL --retry 3 -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp/xg_src
+          mkdir -p /tmp/xg
+          PREFIX=/tmp/xg /tmp/xg_src/xcodegen/install.sh
+          /tmp/xg/bin/xcodegen generate
 
       - name: Build Unsigned Release App
         run: |
