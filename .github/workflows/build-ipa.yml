@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build-ipa:
-    runs-on: macos-14
+    runs-on: macos-latest
 
     steps:
       - name: Checkout repository
@@ -32,9 +32,8 @@ jobs:
                  -DUSE_PTHREADS -DIS_64BIT -DUSE_POPCNT -DUSE_NEON=8 \
                  -I. -w"
           set -e
-          for f in $(find . -name '*.cpp' ! -path './universal/*' ! -name 'main.cpp'); do
-            $CXX $FLAGS -c "$f" -o "$f.o"
-          done
+          find . -name '*.cpp' ! -path './universal/*' ! -name 'main.cpp' -print0 | \
+            xargs -0 -P 4 -I {} $CXX $FLAGS -c {} -o {}.o
           ar rcs ../libstockfish.a $(find . -name '*.cpp.o')
           ls -lh ../libstockfish.a
 
