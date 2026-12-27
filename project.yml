@@ -1,0 +1,42 @@
+name: ChessReview
+options:
+  bundleIdPrefix: com.ldmraerher
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    PRODUCT_NAME: "ChessReview"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    SUPPORTS_MACCATALYST: NO
+    GENERATE_INFOPLIST_FILE: NO
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+    DEVELOPMENT_TEAM: ""
+    OTHER_CPLUSPLUSFLAGS: "$(inherited) -std=c++17 -fno-exceptions -DNDEBUG -DIS_64BIT -DUSE_POPCNT -DUSE_NEON=8 -DUSE_PTHREADS"
+targets:
+  ChessReview:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: ChessReview/Sources
+      - path: ChessReview/Resources
+        excludes:
+          - "Info.plist"
+    settings:
+      base:
+        INFOPLIST_FILE: ChessReview/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        PRODUCT_BUNDLE_IDENTIFIER: com.ldmraerher.chessreview
+        SWIFT_OBJC_BRIDGING_HEADER: ChessReview/Sources/Engine/ChessReview-Bridging-Header.h
+        HEADER_SEARCH_PATHS: "$(inherited) $(SRCROOT)/Vendor/stockfish/src $(SRCROOT)/ChessReview/Sources/Engine"
+        OTHER_LDFLAGS: "$(inherited) $(SRCROOT)/Vendor/stockfish/libstockfish.a -lc++"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_BITCODE: NO
+    dependencies:
+      - sdk: BackgroundTasks.framework
+      - sdk: UserNotifications.framework

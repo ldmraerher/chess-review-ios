@@ -1,0 +1,81 @@
+name: Build ChessReview iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Clone Stockfish 19 + fetch NNUE net
+        run: |
+          rm -rf Vendor/stockfish
+          git clone --depth 1 --branch sf_19 https://github.com/official-stockfish/Stockfish.git Vendor/stockfish
+          cd Vendor/stockfish/src && make net && ls -lh *.nnue
+
+      - name: Cross-compile Stockfish 19 for iOS arm64 -> libstockfish.a
+        run: |
+          cd Vendor/stockfish/src
+          SDK=$(xcrun -sdk iphoneos --show-sdk-path)
+          CXX=$(xcrun -sdk iphoneos -f clang++)
+          FLAGS="-arch arm64 -isysroot $SDK -miphoneos-version-min=16.0 \
+                 -std=c++17 -O3 -DNDEBUG -fno-exceptions \
+                 -DUSE_PTHREADS -DIS_64BIT -DUSE_POPCNT -DUSE_NEON=8 \
+                 -I. -w"
+          set -e
+          for f in $(find . -name '*.cpp' ! -path './universal/*' ! -name 'main.cpp'); do
+            $CXX $FLAGS -c "$f" -o "$f.o"
+          done
+          ar rcs ../libstockfish.a $(find . -name '*.cpp.o')
+          ls -lh ../libstockfish.a
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        run: xcodegen generate
+
+      - name: Build Unsigned Release App
+        run: |
+          xcodebuild \
+            -project ChessReview.xcodeproj \
+            -scheme ChessReview \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            clean build
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/ChessReview.app Payload/
+          zip -r -9 ChessReview-iOS.ipa Payload
+          ls -lh ChessReview-iOS.ipa
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChessReview-iOS-IPA
+          path: ChessReview-iOS.ipa
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.${{ github.run_number }}
+          name: ChessReview iOS v1.${{ github.run_number }} (Stockfish 19)
+          body: |
+            On-device Chess.com-style Game Review iOS app powered by bundled **Stockfish 19** (`sf_19` + NNUE).
+            Unsigned `.ipa` — sign and install via AltStore, SideStore, Sideloadly, or TrollStore.
+          files: ChessReview-iOS.ipa
