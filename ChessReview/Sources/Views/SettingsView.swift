@@ -5,55 +5,72 @@ struct SettingsView: View {
     @ObservedObject private var notif = NotificationManager.shared
     @State private var copiedShortcutURL = false
 
+    private var t: L10n { store.l10n }
+
     var body: some View {
         NavigationStack {
             Form {
-                Section("Chess.com Hesabı") {
-                    TextField("Kullanıcı Adı", text: $store.username)
+                Section(t.accountSection) {
+                    TextField(t.usernamePlaceholder, text: $store.username)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 }
 
                 Section {
-                    Stepper("Analiz Derinliği: \(store.analysisDepth)", value: $store.analysisDepth, in: 10...20)
-                    Stepper("Motor Çekirdek (Threads): \(store.engineThreads)", value: $store.engineThreads, in: 1...4)
-                    Picker("Tahta Teması", selection: $store.boardTheme) {
+                    Picker(t.languageLabel, selection: $store.appLanguage) {
+                        ForEach(AppLanguage.allCases) { lang in
+                            Text(lang.displayName(lang: t.isTR ? "tr" : "en")).tag(lang)
+                        }
+                    }
+                    Stepper("\(t.depthLabel): \(store.analysisDepth)", value: $store.analysisDepth, in: 10...20)
+                    Stepper("\(t.threadsLabel): \(store.engineThreads)", value: $store.engineThreads, in: 1...4)
+                    Picker(t.boardThemeLabel, selection: $store.boardTheme) {
                         ForEach(BoardTheme.allCases) { theme in
-                            Text(theme.rawValue).tag(theme)
+                            Text(theme.displayName(isTR: t.isTR)).tag(theme)
                         }
                     }
                 } header: {
-                    Text("Stockfish 19 (Cihaz İçi)")
+                    Text(t.engineSection)
                 } footer: {
-                    Text("Derinlik 12–14 mobilde çok hızlı (~10-20 sn); 16–18 daha yüksek doğruluk sağlar.")
+                    Text(t.engineFooter)
                 }
 
                 Section {
-                    Toggle("Arka Plan Maç Bildirimleri", isOn: $store.notificationsEnabled)
-                    Toggle("Pano PGN Otomatik Algılama", isOn: $store.clipboardAutoDetect)
+                    Toggle(t.bgNotifToggle, isOn: $store.notificationsEnabled)
+                    Toggle(t.clipToggle, isOn: $store.clipboardAutoDetect)
 
-                    Button("Bildirim İzni İste") {
+                    Button(t.reqNotifPerm) {
                         notif.requestPermission()
                     }
-                    Button("Test Bildirimi Gönder (3 sn)") {
+                    Button(t.sendTestNotif) {
                         notif.requestPermission()
                         notif.sendTestNotification()
                     }
                 } header: {
-                    Text("Bildirimler & Otomasyon")
+                    Text(t.notifSection)
                 } footer: {
-                    Text("Durum: \(notif.authorizationGranted ? "İzin Verildi" : "İzin Bekleniyor"). Not: iOS arka plan yenileme zamanlamasını kendisi yönetir; en hızlı açılış için aşağıdaki Kestirme veya Pano PGN özelliğini kullanabilirsin.")
+                    Text(t.isTR
+                        ? "Durum: \(notif.authorizationGranted ? "İzin Verildi" : "İzin Bekleniyor"). iOS arka plan yenilemeyi sistem zamanlamasına göre çalıştırır; anlık geçiş için aşağıdaki Kestirme veya Pano PGN özelliğini kullanabilirsin."
+                        : "Status: \(notif.authorizationGranted ? "Allowed" : "Pending"). iOS schedules background refresh opportunistically; use the Shortcut or clipboard detection below for instant review.")
                 }
 
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Chess.com uygulamasından çıktığın anda otomatik açılması için:")
+                        Text(t.isTR
+                            ? "Chess.com uygulamasından çıktığın anda otomatik açılması için:"
+                            : "To auto-open right when you leave the Chess.com app:")
                             .font(.subheadline.weight(.semibold))
-                        Text("1. iPhone'da Kestirmeler (Shortcuts) → Otomasyon → +")
+                        Text(t.isTR
+                            ? "1. iPhone'da Kestirmeler → Otomasyon → +"
+                            : "1. Open Shortcuts → Automation → +")
                             .font(.caption)
-                        Text("2. 'Uygulama' seç → Chess (Kapandığında) → Hemen Çalıştır")
+                        Text(t.isTR
+                            ? "2. 'Uygulama' → Chess (Kapandığında) → Hemen Çalıştır"
+                            : "2. 'App' → Chess (Is Closed) → Run Immediately")
                             .font(.caption)
-                        Text("3. İşlem: 'URL Aç' → chessreview://latest")
+                        Text(t.isTR
+                            ? "3. İşlem: 'URL Aç' → chessreview://latest"
+                            : "3. Action: 'Open URL' → chessreview://latest")
                             .font(.caption)
                     }
                     .padding(.vertical, 4)
@@ -63,18 +80,28 @@ struct SettingsView: View {
                         copiedShortcutURL = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { copiedShortcutURL = false }
                     } label: {
-                        Label(copiedShortcutURL ? "Kopyalandı: chessreview://latest" : "URL Şemasını Kopyala (chessreview://latest)", systemImage: "link")
+                        Label(
+                            copiedShortcutURL
+                                ? (t.isTR ? "Kopyalandı: chessreview://latest" : "Copied: chessreview://latest")
+                                : (t.isTR ? "URL Şemasını Kopyala (chessreview://latest)" : "Copy URL Scheme (chessreview://latest)"),
+                            systemImage: "link"
+                        )
                     }
                 } header: {
-                    Text("iPhone Kestirmeler (0 Sn Otomasyon)")
+                    Text(t.isTR ? "iPhone Kestirmeler Otomasyonu" : "iOS Shortcuts Automation")
                 }
 
-                Section("Hakkında") {
-                    LabeledContent("Motor", value: "Stockfish 19 (NNUE)")
-                    LabeledContent("Lisans", value: "GPL v3")
+                Section {
+                    LabeledContent(t.isTR ? "Motor" : "Engine", value: "Stockfish 19 (NNUE)")
+                    LabeledContent(t.isTR ? "Lisans" : "License", value: "GPL v3 (Free)")
+                    Text(t.unofficialNote)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                } header: {
+                    Text(t.aboutSection)
                 }
             }
-            .navigationTitle("Ayarlar")
+            .navigationTitle(t.settingsTab)
         }
         .preferredColorScheme(.dark)
     }

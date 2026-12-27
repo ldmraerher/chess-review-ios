@@ -81,7 +81,6 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate, Obs
                     await self.postNewGameNotification(game: latest, username: username)
                 }
             } catch {
-                // Silent failure in background refresh
             }
         }
 
@@ -91,11 +90,15 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate, Obs
     }
 
     func postNewGameNotification(game: ChessGameRecord, username: String) async {
+        let isTR = (UserDefaults.standard.string(forKey: "appLanguage") == "tr") ||
+            (UserDefaults.standard.string(forKey: "appLanguage") != "en" && Locale.current.language.languageCode?.identifier == "tr")
         let content = UNMutableNotificationContent()
-        content.title = "Maç Analize Hazır!"
-        let outcome = game.perspectiveResult(for: username)
+        content.title = isTR ? "Maç Analize Hazır" : "Game Ready to Review"
+        let outcome = game.perspectiveResult(for: username, isTR: isTR)
         let opp = game.whiteName.lowercased() == username.lowercased() ? game.blackName : game.whiteName
-        content.body = "\(opp) karşısındaki \(game.timeClass.capitalized) maçın (\(outcome)) — Stockfish 19 ile incelemek için dokun."
+        content.body = isTR
+            ? "\(opp) karşısındaki \(game.timeClass.capitalized) maçın (\(outcome)) — incelemek için dokun."
+            : "\(game.timeClass.capitalized) vs \(opp) (\(outcome)) — tap to review with Stockfish 19."
         content.sound = .default
         content.userInfo = ["gameURL": game.id]
 

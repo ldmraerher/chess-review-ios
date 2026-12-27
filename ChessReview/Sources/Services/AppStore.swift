@@ -27,6 +27,11 @@ final class AppStore: ObservableObject {
     @Published var clipboardAutoDetect: Bool {
         didSet { UserDefaults.standard.set(clipboardAutoDetect, forKey: "clipboardAutoDetect") }
     }
+    @Published var appLanguage: AppLanguage {
+        didSet { UserDefaults.standard.set(appLanguage.rawValue, forKey: "appLanguage") }
+    }
+
+    var l10n: L10n { L10n(appLanguage) }
 
     @Published var games: [ChessGameRecord] = []
     @Published var isLoadingGames = false
@@ -64,6 +69,12 @@ final class AppStore: ObservableObject {
             self.clipboardAutoDetect = UserDefaults.standard.bool(forKey: "clipboardAutoDetect")
         } else {
             self.clipboardAutoDetect = true
+        }
+        if let rawLang = UserDefaults.standard.string(forKey: "appLanguage"),
+           let lang = AppLanguage(rawValue: rawLang) {
+            self.appLanguage = lang
+        } else {
+            self.appLanguage = .auto
         }
 
         loadCache()
@@ -131,8 +142,9 @@ final class AppStore: ObservableObject {
     func openAndAnalyze(game: ChessGameRecord) {
         activeGame = game
         if game.review != nil { return }
+        let isTR = l10n.isTR
         Task {
-            if let report = await reviewEngine.reviewGame(record: game, depth: analysisDepth, threads: engineThreads) {
+            if let report = await reviewEngine.reviewGame(record: game, depth: analysisDepth, threads: engineThreads, isTR: isTR) {
                 var updated = game
                 updated.review = report
                 if let idx = games.firstIndex(where: { $0.id == game.id }) {

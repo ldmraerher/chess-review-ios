@@ -66,7 +66,7 @@ final class ReviewEngine: ObservableObject {
         }
     }
 
-    func reviewGame(record: ChessGameRecord, depth: Int, threads: Int) async -> GameReviewReport? {
+    func reviewGame(record: ChessGameRecord, depth: Int, threads: Int, isTR: Bool = true) async -> GameReviewReport? {
         cancelAnalysis()
         guard let parsed = PGNParser.parse(pgn: record.pgn), !parsed.steps.isEmpty else {
             return nil
@@ -90,7 +90,6 @@ final class ReviewEngine: ObservableObject {
 
             if Task.isCancelled { return nil }
 
-            // Evaluate initial position first
             let startPos = ChessPosition(fen: parsed.startFEN)
             let startRaw = await runStockfish(fen: parsed.startFEN, depth: depth, movetimeMs: 1200, multiPV: 3)
             if Task.isCancelled { return nil }
@@ -124,7 +123,6 @@ final class ReviewEngine: ObservableObject {
                 if afterRaw.isTerminal {
                     afterLines = []
                     if afterRaw.isCheckmate {
-                        // Mover just delivered checkmate!
                         let winnerIsWhite = (step.color == .white)
                         evalAfter = EngineEval(
                             whiteCP: winnerIsWhite ? 30000 : -30000,
@@ -156,7 +154,6 @@ final class ReviewEngine: ObservableObject {
                 let winBest = bestLine?.eval.winProbability(for: step.color) ?? winBefore
                 let winSecond = secondLine?.eval.winProbability(for: step.color) ?? winBest
 
-                // Loss compared to best line / before evaluation
                 let refWin = max(winBefore, winBest)
                 let winLoss = max(0.0, refWin - winAfter)
                 let acc = Self.moveAccuracy(winLoss: winLoss)
@@ -184,7 +181,8 @@ final class ReviewEngine: ObservableObject {
                     cls: cls,
                     evalBefore: evalBefore,
                     evalAfter: evalAfter,
-                    openingName: matchedOpening?.name
+                    openingName: matchedOpening?.name,
+                    isTR: isTR
                 )
 
                 let item = AnalyzedMove(
@@ -329,8 +327,32 @@ final class ReviewEngine: ObservableObject {
         cls: MoveClassification,
         evalBefore: EngineEval,
         evalAfter: EngineEval,
-        openingName: String?
+        openingName: String?,
+        isTR: Bool
     ) -> String {
+        if !isTR {
+            switch cls {
+            case .book:
+                if let op = openingName { return "\(san) is a book move (\(op))." }
+                return "\(san) is a known opening move."
+            case .brilliant:
+                return "\(san)!! Brilliant sacrifice that keeps the advantage."
+            case .great:
+                return "\(san)! Great move — the only move that holds the position."
+            case .best:
+                return "\(san) is the best move."
+            case .excellent:
+                return "\(san) is an excellent move."
+            case .good:
+                return "\(san) is solid (\(bestSAN) was slightly stronger)."
+            case .inaccuracy:
+                return "\(san)?! is an inaccuracy — \(bestSAN) was better (\(evalBefore.formattedLabel) -> \(evalAfter.formattedLabel))."
+            case .mistake:
+                return "\(san)? is a mistake — \(bestSAN) was best (\(evalBefore.formattedLabel) -> \(evalAfter.formattedLabel))."
+            case .blunder:
+                return "\(san)?? is a blunder — \(bestSAN) was much better (\(evalBefore.formattedLabel) -> \(evalAfter.formattedLabel))."
+            }
+        }
         switch cls {
         case .book:
             if let op = openingName { return "\(san) teori hamlesi (\(op))." }

@@ -5,6 +5,8 @@ struct HomeView: View {
     @State private var showPGNImport = false
     @State private var usernameDraft = ""
 
+    private var t: L10n { store.l10n }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -35,7 +37,7 @@ struct HomeView: View {
                             Button {
                                 Task { await store.fetchGames(openLatestImmediately: true) }
                             } label: {
-                                Label("Son Maçı Analiz Et", systemImage: "bolt.fill")
+                                Label(t.analyzeLatest, systemImage: "bolt.fill")
                                     .font(.subheadline.weight(.bold))
                                     .foregroundColor(.black)
                                     .frame(maxWidth: .infinity)
@@ -48,7 +50,7 @@ struct HomeView: View {
                             Button {
                                 showPGNImport = true
                             } label: {
-                                Label("PGN Yapıştır", systemImage: "doc.text")
+                                Label(t.pastePGN, systemImage: "doc.text")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundColor(.white)
                                     .frame(maxWidth: .infinity)
@@ -61,7 +63,7 @@ struct HomeView: View {
                         // Games List
                         VStack(alignment: .leading, spacing: 10) {
                             HStack {
-                                Text("Maçlar")
+                                Text(t.gamesHeader)
                                     .font(.headline.weight(.bold))
                                     .foregroundColor(.white)
                                 Spacer()
@@ -107,15 +109,15 @@ struct HomeView: View {
                 .foregroundColor(Color(red: 0.51, green: 0.71, blue: 0.30))
                 .font(.title3)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Panoda Chess PGN algılandı")
+                Text(t.clipboardDetected)
                     .font(.subheadline.weight(.bold))
                     .foregroundColor(.white)
-                Text("Maçı Stockfish 19 ile anında incele.")
+                Text(t.clipboardSub)
                     .font(.caption)
                     .foregroundColor(.white.opacity(0.75))
             }
             Spacer()
-            Button("Analiz Et") {
+            Button(t.analyzeNow) {
                 store.acceptClipboardPGN()
             }
             .font(.caption.weight(.bold))
@@ -144,12 +146,12 @@ struct HomeView: View {
 
     private var playerLookupCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Chess.com Kullanıcı Adı")
+            Text(t.chessComUser)
                 .font(.caption.weight(.semibold))
                 .foregroundColor(.white.opacity(0.65))
 
             HStack(spacing: 8) {
-                TextField("ör. hikaru", text: $usernameDraft)
+                TextField(t.isTR ? "ör. hikaru" : "e.g. hikaru", text: $usernameDraft)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .padding(10)
@@ -165,7 +167,7 @@ struct HomeView: View {
                     store.username = usernameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
                     Task { await store.fetchGames() }
                 } label: {
-                    Text("Getir")
+                    Text(t.fetchBtn)
                         .font(.subheadline.weight(.bold))
                         .foregroundColor(.white)
                         .padding(.horizontal, 14)
@@ -185,10 +187,10 @@ struct HomeView: View {
             Image(systemName: "crown.fill")
                 .font(.system(size: 32))
                 .foregroundColor(Color(red: 0.51, green: 0.71, blue: 0.30))
-            Text("Sınırsız Oyun İncelemesi")
+            Text(t.emptyTitle)
                 .font(.headline)
                 .foregroundColor(.white)
-            Text("Chess.com kullanıcı adını girip maçlarını çekebilir ya da PGN yapıştırarak Stockfish 19 ile sınırsız hamle analizi yapabilirsin.")
+            Text(t.emptyDesc)
                 .font(.caption)
                 .foregroundColor(.white.opacity(0.7))
                 .multilineTextAlignment(.center)
@@ -223,7 +225,7 @@ struct HomeView: View {
                             .background(Color.white.opacity(0.12))
                             .cornerRadius(4)
 
-                        Text(game.perspectiveResult(for: store.username))
+                        Text(game.perspectiveResult(for: store.username, isTR: t.isTR))
                             .font(.caption.weight(.bold))
                             .foregroundColor(badgeColor)
 
@@ -248,7 +250,7 @@ struct HomeView: View {
 
                     if let rev = game.review {
                         HStack(spacing: 8) {
-                            Text(String(format: "Beyaz %.1f%%", rev.whiteStats.accuracy))
+                            Text(String(format: "%@ %.1f%%", t.isTR ? "Beyaz" : "White", rev.whiteStats.accuracy))
                                 .font(.caption2.weight(.bold))
                                 .foregroundColor(.black)
                                 .padding(.horizontal, 6)
@@ -256,7 +258,7 @@ struct HomeView: View {
                                 .background(Color.white.opacity(0.9))
                                 .cornerRadius(4)
 
-                            Text(String(format: "Siyah %.1f%%", rev.blackStats.accuracy))
+                            Text(String(format: "%@ %.1f%%", t.isTR ? "Siyah" : "Black", rev.blackStats.accuracy))
                                 .font(.caption2.weight(.bold))
                                 .foregroundColor(.white)
                                 .padding(.horizontal, 6)
@@ -265,7 +267,7 @@ struct HomeView: View {
                                 .cornerRadius(4)
                         }
                     } else {
-                        Text("Stockfish 19 ile incelemek için dokun →")
+                        Text(t.tapToReview)
                             .font(.caption2.weight(.medium))
                             .foregroundColor(Color(red: 0.51, green: 0.71, blue: 0.30))
                     }
@@ -279,7 +281,7 @@ struct HomeView: View {
             Button(role: .destructive) {
                 store.deleteGame(game)
             } label: {
-                Label("Maçı Sil", systemImage: "trash")
+                Label(t.deleteGame, systemImage: "trash")
             }
         }
     }
@@ -289,7 +291,7 @@ struct HomeView: View {
         case "bullet": return "⚡ Bullet"
         case "blitz": return "🔥 Blitz"
         case "rapid": return "⏱ Rapid"
-        case "daily": return "☀️ Günlük"
+        case "daily": return t.isTR ? "☀️ Günlük" : "☀️ Daily"
         default: return "♟ PGN"
         }
     }

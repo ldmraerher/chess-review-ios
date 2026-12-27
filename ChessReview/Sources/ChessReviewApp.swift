@@ -14,12 +14,12 @@ struct ChessReviewApp: App {
             TabView {
                 HomeView()
                     .tabItem {
-                        Label("Maçlar", systemImage: "checkerboard.rectangle")
+                        Label(store.l10n.gamesTab, systemImage: "checkerboard.rectangle")
                     }
 
                 SettingsView()
                     .tabItem {
-                        Label("Ayarlar", systemImage: "gearshape.fill")
+                        Label(store.l10n.settingsTab, systemImage: "gearshape.fill")
                     }
             }
             .tint(Color(red: 0.51, green: 0.71, blue: 0.30))

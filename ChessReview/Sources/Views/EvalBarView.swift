@@ -84,7 +84,6 @@ struct EvalGraphView: View {
                 .stroke(Color.white.opacity(0.18), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
 
                 if !moves.isEmpty {
-                    // White advantage filled area
                     Path { p in
                         p.move(to: CGPoint(x: 0, y: h))
                         p.addLine(to: CGPoint(x: 0, y: yPos(for: .start, height: h)))
@@ -104,7 +103,6 @@ struct EvalGraphView: View {
                         )
                     )
 
-                    // Key move markers (blunders, mistakes, brilliant, great)
                     ForEach(moves) { m in
                         if m.classification == .blunder || m.classification == .mistake || m.classification == .brilliant || m.classification == .great {
                             let x = w * CGFloat(m.ply + 1) / CGFloat(totalPoints)
@@ -117,7 +115,6 @@ struct EvalGraphView: View {
                         }
                     }
 
-                    // Current ply vertical indicator
                     let clampedIdx = max(-1, min(moves.count - 1, currentPlyIndex))
                     let curX = w * CGFloat(clampedIdx + 1) / CGFloat(totalPoints)
                     Path { p in
@@ -147,7 +144,6 @@ struct EvalGraphView: View {
     }
 
     private func yPos(for eval: EngineEval, height: CGFloat) -> CGFloat {
-        // 1.0 means white completely winning (top y = 0), 0.0 means black winning (bottom y = height)
         let frac = CGFloat(eval.barWhiteFraction)
         return height * (1.0 - frac)
     }

@@ -46,8 +46,7 @@ struct ChessBoardView: View {
                 : nil
 
             ZStack(alignment: .topLeading) {
-                // 8x8 Squares Grid
-                VStack(spacing: 0) {
+                ZStack {
                     ForEach(0..<8, id: \.self) { visualRow in
                         HStack(spacing: 0) {
                             ForEach(0..<8, id: \.self) { visualCol in

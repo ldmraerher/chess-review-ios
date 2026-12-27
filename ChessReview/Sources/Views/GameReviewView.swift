@@ -6,18 +6,19 @@ struct GameReviewView: View {
 
     let initialRecord: ChessGameRecord
 
-    @State private var currentPlyIndex: Int = -1 // -1 = start position
+    @State private var currentPlyIndex: Int = -1
     @State private var flipped: Bool = false
-    @State private var selectedTab: Int = 0 // 0 = İnceleme, 1 = Özet
+    @State private var selectedTab: Int = 0
     @State private var isAutoPlaying: Bool = false
     @State private var autoPlayTimer: Timer? = nil
 
-    // Follow-up ("En İyi Devamı Gör") & Explore ("Alternatif Hamle Dene") states
     @State private var showBestArrow: Bool = true
     @State private var followUpMovesUCI: [String] = []
     @State private var followUpIndex: Int = 0
     @State private var customMoves: [(pos: ChessPosition, move: ChessMove, san: String)] = []
     @State private var copiedToast: String? = nil
+
+    private var t: L10n { store.l10n }
 
     private var record: ChessGameRecord {
         store.games.first(where: { $0.id == initialRecord.id }) ?? initialRecord
@@ -64,7 +65,6 @@ struct GameReviewView: View {
             return last.pos
         }
         if isInFollowUpMode {
-            // Follow-up starts from position BEFORE current move (showing best continuation!)
             let startPos: ChessPosition
             if let am = currentAnalyzedMove {
                 startPos = ChessPosition(fen: am.fenBefore)
@@ -148,7 +148,7 @@ struct GameReviewView: View {
                     analysisProgressBanner
                 }
 
-                // Board + Eval Bar + Players
+                // Board and eval bar
                 VStack(spacing: 6) {
                     playerRow(isTop: true)
 
@@ -171,14 +171,12 @@ struct GameReviewView: View {
                 }
                 .padding(.horizontal, 10)
 
-                // Coach / Follow-up / Explore Banner
                 coachOrExploreBanner
                     .padding(.horizontal, 10)
 
-                // Tabs: İnceleme vs Özet
-                Picker("Görünüm", selection: $selectedTab) {
-                    Text("İnceleme").tag(0)
-                    Text("Özet & Doğruluk").tag(1)
+                Picker("", selection: $selectedTab) {
+                    Text(t.viewReview).tag(0)
+                    Text(t.viewSummary).tag(1)
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal, 10)
@@ -238,7 +236,7 @@ struct GameReviewView: View {
 
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
-                    Text("Oyun İncelemesi")
+                    Text(t.gameReviewTitle)
                         .font(.headline.weight(.bold))
                         .foregroundColor(.white)
                     Text("SF19")
@@ -262,27 +260,27 @@ struct GameReviewView: View {
             Menu {
                 Button {
                     UIPasteboard.general.string = record.pgn
-                    showToast("PGN panoya kopyalandı")
+                    showToast(t.pgnCopied)
                 } label: {
-                    Label("PGN Kopyala", systemImage: "doc.on.doc")
+                    Label(t.copyPGN, systemImage: "doc.on.doc")
                 }
                 Button {
                     UIPasteboard.general.string = displayedPosition.toFEN()
-                    showToast("FEN panoya kopyalandı")
+                    showToast(t.fenCopied)
                 } label: {
-                    Label("Konum FEN Kopyala", systemImage: "square.grid.3x3")
+                    Label(t.copyFEN, systemImage: "square.grid.3x3")
                 }
                 Button {
                     showBestArrow.toggle()
                 } label: {
-                    Label(showBestArrow ? "En İyi Okunu Gizle" : "En İyi Okunu Göster", systemImage: "arrow.up.right")
+                    Label(showBestArrow ? t.hideBestArrow : t.showBestArrow, systemImage: "arrow.up.right")
                 }
                 Button {
                     currentPlyIndex = -1
                     exitSubModes()
                     store.reanalyze(game: record)
                 } label: {
-                    Label("Yeniden Analiz Et (Derinlik \(store.analysisDepth))", systemImage: "arrow.clockwise")
+                    Label("\(t.reanalyze) (Depth \(store.analysisDepth))", systemImage: "arrow.clockwise")
                 }
             } label: {
                 Image(systemName: "ellipsis.circle")
@@ -303,11 +301,13 @@ struct GameReviewView: View {
                 ProgressView()
                     .tint(Color(red: 0.51, green: 0.71, blue: 0.30))
                     .scaleEffect(0.8)
-                Text("Stockfish 19 analiz ediyor: \(cur) / \(total) hamle (Derinlik \(store.analysisDepth))")
+                Text(t.isTR
+                    ? "Stockfish 19 analiz ediyor: \(cur) / \(total) hamle (Derinlik \(store.analysisDepth))"
+                    : "Stockfish 19 analyzing: \(cur) / \(total) moves (Depth \(store.analysisDepth))")
                     .font(.caption.weight(.semibold))
                     .foregroundColor(.white.opacity(0.9))
                 Spacer()
-                Button("Durdur") {
+                Button(t.stop) {
                     store.reviewEngine.cancelAnalysis()
                 }
                 .font(.caption.weight(.bold))
@@ -394,11 +394,11 @@ struct GameReviewView: View {
                 HStack {
                     Image(systemName: "flask.fill")
                         .foregroundColor(.cyan)
-                    Text("Alternatif Hamle Modu")
+                    Text(t.exploreMode)
                         .font(.subheadline.weight(.bold))
                         .foregroundColor(.white)
                     Spacer()
-                    Button("Geri Al") {
+                    Button(t.undo) {
                         undoCustomMove()
                     }
                     .font(.caption.weight(.bold))
@@ -408,7 +408,7 @@ struct GameReviewView: View {
                     .background(Color.white.opacity(0.15))
                     .cornerRadius(6)
 
-                    Button("Ana Maça Dön") {
+                    Button(t.backToGame) {
                         exitSubModes()
                     }
                     .font(.caption.weight(.bold))
@@ -420,7 +420,7 @@ struct GameReviewView: View {
                 }
 
                 if store.reviewEngine.isExploringLive {
-                    Text("Stockfish 19 konumu hesaplıyor...")
+                    Text(t.calculating)
                         .font(.caption)
                         .foregroundColor(.white.opacity(0.7))
                 } else if !store.reviewEngine.exploreLines.isEmpty {
@@ -449,7 +449,7 @@ struct GameReviewView: View {
                 HStack {
                     Image(systemName: "sparkles")
                         .foregroundColor(Color(red: 0.51, green: 0.71, blue: 0.30))
-                    Text("En İyi Devam Yolu (\(followUpIndex)/\(followUpMovesUCI.count))")
+                    Text("\(t.followUpMode) (\(followUpIndex)/\(followUpMovesUCI.count))")
                         .font(.subheadline.weight(.bold))
                         .foregroundColor(.white)
                     Spacer()
@@ -474,7 +474,7 @@ struct GameReviewView: View {
                     }
                     .disabled(followUpIndex >= followUpMovesUCI.count)
 
-                    Button("Ana Maça Dön") {
+                    Button(t.backToGame) {
                         exitSubModes()
                     }
                     .font(.caption.weight(.bold))
@@ -486,7 +486,7 @@ struct GameReviewView: View {
                 }
 
                 if let am = currentAnalyzedMove {
-                    Text("Önerilen hat: \(am.bestLineSAN.prefix(6).joined(separator: " "))")
+                    Text("\(t.bestLineLabel): \(am.bestLineSAN.prefix(6).joined(separator: " "))")
                         .font(.caption.monospaced())
                         .foregroundColor(.white.opacity(0.8))
                         .lineLimit(1)
@@ -506,7 +506,7 @@ struct GameReviewView: View {
                         .clipShape(Circle())
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("\(am.moveNumber). \(am.color == .black ? "... " : "")\(am.san) — \(am.classification.titleTR)")
+                        Text("\(am.moveNumber). \(am.color == .black ? "... " : "")\(am.san) — \(am.classification.title(isTR: t.isTR))")
                             .font(.subheadline.weight(.bold))
                             .foregroundColor(.white)
                         Text(am.commentTR)
@@ -517,14 +517,13 @@ struct GameReviewView: View {
                     Spacer()
                 }
 
-                // Action buttons: Show Best / Follow-up + Hint to try move on board
                 HStack(spacing: 8) {
                     if !am.bestLineUCI.isEmpty {
                         Button {
                             followUpMovesUCI = am.bestLineUCI
                             followUpIndex = 1
                         } label: {
-                            Label("En İyi Devamı Gör", systemImage: "play.circle.fill")
+                            Label(t.showFollowUp, systemImage: "play.circle.fill")
                                 .font(.caption.weight(.bold))
                                 .foregroundColor(.white)
                                 .padding(.horizontal, 10)
@@ -562,7 +561,7 @@ struct GameReviewView: View {
             HStack {
                 Image(systemName: "hand.tap")
                     .foregroundColor(Color(red: 0.51, green: 0.71, blue: 0.30))
-                Text("Başlangıç konumu. İleri butonuna bas veya tahtada taş oynatarak alternatif hamle dene.")
+                Text(t.startPosHint)
                     .font(.caption)
                     .foregroundColor(.white.opacity(0.75))
                 Spacer()
@@ -684,7 +683,7 @@ struct GameReviewView: View {
                                         .frame(width: 22, height: 22)
                                         .background(cls.color)
                                         .clipShape(Circle())
-                                    Text(cls.titleTR)
+                                    Text(cls.title(isTR: t.isTR))
                                         .font(.subheadline.weight(.medium))
                                         .foregroundColor(.white.opacity(0.9))
                                 }
@@ -706,7 +705,7 @@ struct GameReviewView: View {
                     .background(Color.white.opacity(0.06))
                     .cornerRadius(12)
                 } else {
-                    Text("Tam analiz tamamlandığında doğruluk oranları ve hamle dökümü burada görünecek.")
+                    Text(t.waitingSummary)
                         .font(.subheadline)
                         .foregroundColor(.white.opacity(0.7))
                         .padding(20)
@@ -730,7 +729,7 @@ struct GameReviewView: View {
                 .padding(.vertical, 6)
                 .background(isWhite ? Color.white : Color(red: 0.25, green: 0.24, blue: 0.22))
                 .cornerRadius(10)
-            Text(isWhite ? "Beyaz Doğruluk" : "Siyah Doğruluk")
+            Text(isWhite ? t.whiteAccuracy : t.blackAccuracy)
                 .font(.caption2)
                 .foregroundColor(.white.opacity(0.55))
         }

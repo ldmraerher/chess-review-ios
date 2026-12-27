@@ -7,12 +7,14 @@ struct PGNImportSheet: View {
     @State private var pgnText: String = ""
     @State private var localError: String? = nil
 
+    private var t: L10n { store.l10n }
+
     var body: some View {
         NavigationStack {
             ZStack {
                 Color(red: 0.145, green: 0.137, blue: 0.125).ignoresSafeArea()
                 VStack(spacing: 14) {
-                    Text("Chess.com veya Lichess'ten kopyaladığın PGN metnini aşağıya yapıştır. Stockfish 19 cihaz içinde ücretsiz analiz edecek.")
+                    Text(t.importDesc)
                         .font(.footnote)
                         .foregroundColor(.white.opacity(0.75))
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -41,7 +43,7 @@ struct PGNImportSheet: View {
                                 pgnText = s
                             }
                         } label: {
-                            Label("Panodan Yapıştır", systemImage: "doc.on.clipboard")
+                            Label(t.pasteFromClip, systemImage: "doc.on.clipboard")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundColor(.white)
                                 .frame(maxWidth: .infinity)
@@ -52,13 +54,13 @@ struct PGNImportSheet: View {
 
                         Button {
                             if PGNParser.parse(pgn: pgnText) == nil {
-                                localError = "Geçerli hamle veya PGN algılanamadı."
+                                localError = t.invalidPGN
                                 return
                             }
                             dismiss()
                             store.importPGN(pgnText, openImmediately: true)
                         } label: {
-                            Label("Analiz Et", systemImage: "sparkles")
+                            Label(t.analyzeNow, systemImage: "sparkles")
                                 .font(.subheadline.weight(.bold))
                                 .foregroundColor(.black)
                                 .frame(maxWidth: .infinity)
@@ -70,11 +72,11 @@ struct PGNImportSheet: View {
                 }
                 .padding(16)
             }
-            .navigationTitle("PGN İçe Aktar")
+            .navigationTitle(t.importTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Kapat") { dismiss() }
+                    Button(t.close) { dismiss() }
                 }
             }
         }

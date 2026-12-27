@@ -171,6 +171,15 @@ enum MoveClassification: String, Codable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    func displayName(isTR: Bool) -> String {
+        switch self {
+        case .classicGreen: return isTR ? "Klasik Yeşil" : "Classic Green"
+        case .tournamentBlue: return isTR ? "Turnuva Mavi" : "Tournament Blue"
+        case .walnut: return isTR ? "Ahşap" : "Wood"
+        case .darkSlate: return isTR ? "Koyu Taş" : "Dark Slate"
+        }
+    }
+
     var symbol: String {
         switch self {
         case .brilliant: return "!!"
@@ -199,19 +208,21 @@ enum MoveClassification: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    var titleTR: String {
+    func title(isTR: Bool) -> String {
         switch self {
-        case .brilliant: return "Parlak"
-        case .great: return "Harika"
-        case .best: return "En İyi"
-        case .excellent: return "Mükemmel"
-        case .good: return "İyi"
-        case .book: return "Kitap"
-        case .inaccuracy: return "Kusur"
-        case .mistake: return "Hata"
-        case .blunder: return "Büyük Hata"
+        case .brilliant: return isTR ? "Parlak" : "Brilliant"
+        case .great: return isTR ? "Harika" : "Great"
+        case .best: return isTR ? "En İyi" : "Best"
+        case .excellent: return isTR ? "Mükemmel" : "Excellent"
+        case .good: return isTR ? "İyi" : "Good"
+        case .book: return isTR ? "Kitap" : "Book"
+        case .inaccuracy: return isTR ? "Kusur" : "Inaccuracy"
+        case .mistake: return isTR ? "Hata" : "Mistake"
+        case .blunder: return isTR ? "Büyük Hata" : "Blunder"
         }
     }
+
+    var titleTR: String { title(isTR: true) }
 
     var color: Color {
         switch self {
@@ -337,19 +348,15 @@ struct ChessGameRecord: Identifiable, Codable, Equatable {
     let ecoCode: String?
     var review: GameReviewReport?
 
-    var userSideGuess: PieceColor? {
-        nil
-    }
-
-    func perspectiveResult(for username: String) -> String {
+    func perspectiveResult(for username: String, isTR: Bool = true) -> String {
         let low = username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !low.isEmpty else { return result }
         let isWhite = whiteName.lowercased() == low
         let isBlack = blackName.lowercased() == low
         if !isWhite && !isBlack { return result }
-        if result == "1/2-1/2" { return "Berabere" }
-        if result == "1-0" { return isWhite ? "Kazandın" : "Kaybettin" }
-        if result == "0-1" { return isBlack ? "Kazandın" : "Kaybettin" }
+        if result == "1/2-1/2" { return isTR ? "Berabere" : "Draw" }
+        if result == "1-0" { return isWhite ? (isTR ? "Kazandın" : "Won") : (isTR ? "Kaybettin" : "Lost") }
+        if result == "0-1" { return isBlack ? (isTR ? "Kazandın" : "Won") : (isTR ? "Kaybettin" : "Lost") }
         return result
     }
 
@@ -370,6 +377,15 @@ enum BoardTheme: String, CaseIterable, Identifiable, Codable {
     case darkSlate = "Koyu Taş"
 
     var id: String { rawValue }
+
+    func displayName(isTR: Bool) -> String {
+        switch self {
+        case .classicGreen: return isTR ? "Klasik Yeşil" : "Classic Green"
+        case .tournamentBlue: return isTR ? "Turnuva Mavi" : "Tournament Blue"
+        case .walnut: return isTR ? "Ahşap" : "Wood"
+        case .darkSlate: return isTR ? "Koyu Taş" : "Dark Slate"
+        }
+    }
 
     var lightColor: Color {
         switch self {
