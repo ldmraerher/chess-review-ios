@@ -3,61 +3,59 @@ import SwiftUI
 struct EvalBarView: View {
     let eval: EngineEval
     let flipped: Bool
+    let height: CGFloat
 
     var body: some View {
-        GeometryReader { geo in
-            let h = geo.size.height
-            let whiteFrac = CGFloat(eval.barWhiteFraction)
-            let whiteHeight = h * whiteFrac
-            let blackHeight = h - whiteHeight
+        let whiteFrac = CGFloat(eval.barWhiteFraction)
+        let whiteHeight = height * whiteFrac
+        let blackHeight = height - whiteHeight
 
-            ZStack {
-                VStack(spacing: 0) {
-                    if flipped {
-                        Rectangle()
-                            .fill(Color(red: 0.94, green: 0.94, blue: 0.93))
-                            .frame(height: whiteHeight)
-                        Rectangle()
-                            .fill(Color(red: 0.17, green: 0.16, blue: 0.15))
-                            .frame(height: blackHeight)
-                    } else {
-                        Rectangle()
-                            .fill(Color(red: 0.17, green: 0.16, blue: 0.15))
-                            .frame(height: blackHeight)
-                        Rectangle()
-                            .fill(Color(red: 0.94, green: 0.94, blue: 0.93))
-                            .frame(height: whiteHeight)
-                    }
-                }
-                .animation(.easeInOut(duration: 0.25), value: eval.barWhiteFraction)
-
-                VStack {
-                    if whiteFrac >= 0.5 {
-                        Spacer()
-                        Text(eval.formattedLabel)
-                            .font(.system(size: 8.5, weight: .bold, design: .monospaced))
-                            .foregroundColor(Color(red: 0.15, green: 0.14, blue: 0.13))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                            .padding(.vertical, 4)
-                    } else {
-                        Text(eval.formattedLabel)
-                            .font(.system(size: 8.5, weight: .bold, design: .monospaced))
-                            .foregroundColor(.white)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                            .padding(.vertical, 4)
-                        Spacer()
-                    }
+        ZStack {
+            VStack(spacing: 0) {
+                if flipped {
+                    Rectangle()
+                        .fill(Color(red: 0.94, green: 0.94, blue: 0.93))
+                        .frame(height: whiteHeight)
+                    Rectangle()
+                        .fill(Color(red: 0.18, green: 0.17, blue: 0.16))
+                        .frame(height: blackHeight)
+                } else {
+                    Rectangle()
+                        .fill(Color(red: 0.18, green: 0.17, blue: 0.16))
+                        .frame(height: blackHeight)
+                    Rectangle()
+                        .fill(Color(red: 0.94, green: 0.94, blue: 0.93))
+                        .frame(height: whiteHeight)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 4))
-            .overlay(
-                RoundedRectangle(cornerRadius: 4)
-                    .stroke(Color.white.opacity(0.12), lineWidth: 1)
-            )
+            .animation(.easeInOut(duration: 0.22), value: eval.barWhiteFraction)
+
+            VStack {
+                if (flipped && whiteFrac < 0.5) || (!flipped && whiteFrac >= 0.5) {
+                    Spacer()
+                    Text(eval.formattedLabel)
+                        .font(.system(size: 7.5, weight: .bold, design: .monospaced))
+                        .foregroundColor(whiteFrac >= 0.5 ? Color(red: 0.14, green: 0.13, blue: 0.12) : .white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.55)
+                        .padding(.vertical, 3)
+                } else {
+                    Text(eval.formattedLabel)
+                        .font(.system(size: 7.5, weight: .bold, design: .monospaced))
+                        .foregroundColor(whiteFrac >= 0.5 ? Color(red: 0.14, green: 0.13, blue: 0.12) : .white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.55)
+                        .padding(.vertical, 3)
+                    Spacer()
+                }
+            }
         }
-        .frame(width: 24)
+        .frame(width: 18, height: height)
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .overlay(
+            RoundedRectangle(cornerRadius: 4)
+                .stroke(Color.white.opacity(0.14), lineWidth: 0.8)
+        )
     }
 }
 
@@ -76,7 +74,6 @@ struct EvalGraphView: View {
             ZStack {
                 Color(red: 0.14, green: 0.13, blue: 0.12)
 
-                // Center equilibrium line
                 Path { p in
                     p.move(to: CGPoint(x: 0, y: midY))
                     p.addLine(to: CGPoint(x: w, y: midY))
@@ -97,7 +94,7 @@ struct EvalGraphView: View {
                     }
                     .fill(
                         LinearGradient(
-                            colors: [Color.white.opacity(0.88), Color.white.opacity(0.55)],
+                            colors: [Color.white.opacity(0.90), Color.white.opacity(0.50)],
                             startPoint: .top,
                             endPoint: .bottom
                         )
@@ -109,8 +106,8 @@ struct EvalGraphView: View {
                             let y = yPos(for: m.evalAfter, height: h)
                             Circle()
                                 .fill(m.classification.color)
-                                .frame(width: 6, height: 6)
-                                .overlay(Circle().stroke(.white, lineWidth: 0.8))
+                                .frame(width: 7, height: 7)
+                                .overlay(Circle().stroke(.white, lineWidth: 1))
                                 .position(x: x, y: y)
                         }
                     }
@@ -124,10 +121,10 @@ struct EvalGraphView: View {
                     .stroke(Color(red: 0.51, green: 0.71, blue: 0.30), lineWidth: 2)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(Color.white.opacity(0.1), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 10)
+                    .stroke(Color.white.opacity(0.10), lineWidth: 1)
             )
             .contentShape(Rectangle())
             .gesture(
@@ -140,7 +137,7 @@ struct EvalGraphView: View {
                     }
             )
         }
-        .frame(height: 68)
+        .frame(height: 82)
     }
 
     private func yPos(for eval: EngineEval, height: CGFloat) -> CGFloat {

@@ -8,7 +8,7 @@ struct BoardArrow: Identifiable, Equatable {
     let opacity: Double
     let scale: CGFloat
 
-    init(from: Int, to: Int, color: Color, opacity: Double = 0.85, scale: CGFloat = 1.0) {
+    init(from: Int, to: Int, color: Color, opacity: Double = 0.88, scale: CGFloat = 1.0) {
         self.id = "\(from)-\(to)-\(color.description)"
         self.from = from
         self.to = to
@@ -19,12 +19,14 @@ struct BoardArrow: Identifiable, Equatable {
 }
 
 struct ChessBoardView: View {
+    let boardSize: CGFloat
     let position: ChessPosition
     let theme: BoardTheme
     let flipped: Bool
     let lastMove: ChessMove?
     let badgeSquare: Int?
     let badgeClassification: MoveClassification?
+    let hintSquare: Int?
     let arrows: [BoardArrow]
     let interactiveEnabled: Bool
     let onUserMove: ((ChessMove) -> Void)?
@@ -38,160 +40,159 @@ struct ChessBoardView: View {
     }
 
     var body: some View {
-        GeometryReader { geo in
-            let boardSize = min(geo.size.width, geo.size.height)
-            let sqSize = boardSize / 8.0
-            let kingInCheckSq: Int? = position.isInCheck(position.sideToMove)
-                ? position.kingSquare(for: position.sideToMove)
-                : nil
+        let sqSize = boardSize / 8.0
+        let kingInCheckSq: Int? = position.isInCheck(position.sideToMove)
+            ? position.kingSquare(for: position.sideToMove)
+            : nil
 
-            ZStack(alignment: .topLeading) {
-                ZStack {
-                    ForEach(0..<8, id: \.self) { visualRow in
-                        HStack(spacing: 0) {
-                            ForEach(0..<8, id: \.self) { visualCol in
-                                let sq = squareFor(visualRow: visualRow, visualCol: visualCol)
-                                let isLight = ((sq % 8) + (sq / 8)) % 2 == 1
-                                let isLast = (lastMove?.from == sq || lastMove?.to == sq)
-                                let isSelected = (selectedSquare == sq)
-                                let isCheckedKing = (kingInCheckSq == sq)
-                                let legalTargets = legalFromSelected.filter { $0.to == sq }
-                                let isLegalDest = !legalTargets.isEmpty
+        ZStack(alignment: .topLeading) {
+            VStack(spacing: 0) {
+                ForEach(0..<8, id: \.self) { visualRow in
+                    HStack(spacing: 0) {
+                        ForEach(0..<8, id: \.self) { visualCol in
+                            let sq = squareFor(visualRow: visualRow, visualCol: visualCol)
+                            let isLight = ((sq % 8) + (sq / 8)) % 2 == 1
+                            let isLast = (lastMove?.from == sq || lastMove?.to == sq)
+                            let isSelected = (selectedSquare == sq)
+                            let isHint = (hintSquare == sq)
+                            let isCheckedKing = (kingInCheckSq == sq)
+                            let isLegalDest = legalFromSelected.contains { $0.to == sq }
 
-                                ZStack {
+                            ZStack {
+                                Rectangle()
+                                    .fill(isLight ? theme.lightColor : theme.darkColor)
+
+                                if isLast {
                                     Rectangle()
-                                        .fill(isLight ? theme.lightColor : theme.darkColor)
+                                        .fill(Color(red: 0.96, green: 0.96, blue: 0.35).opacity(0.45))
+                                }
 
-                                    if isLast {
-                                        Rectangle()
-                                            .fill(Color(red: 0.96, green: 0.96, blue: 0.35).opacity(0.45))
-                                    }
+                                if isSelected {
+                                    Rectangle()
+                                        .fill(Color(red: 0.98, green: 0.85, blue: 0.25).opacity(0.55))
+                                }
 
-                                    if isSelected {
-                                        Rectangle()
-                                            .fill(Color(red: 0.98, green: 0.85, blue: 0.25).opacity(0.55))
-                                    }
+                                if isHint {
+                                    RoundedRectangle(cornerRadius: 2)
+                                        .stroke(Color(red: 0.51, green: 0.71, blue: 0.30), lineWidth: 3)
+                                        .background(Color(red: 0.51, green: 0.71, blue: 0.30).opacity(0.28))
+                                }
 
-                                    if isCheckedKing {
-                                        RadialGradient(
-                                            colors: [.red.opacity(0.85), .red.opacity(0.0)],
-                                            center: .center,
-                                            startRadius: 2,
-                                            endRadius: sqSize * 0.6
-                                        )
-                                    }
+                                if isCheckedKing {
+                                    RadialGradient(
+                                        colors: [.red.opacity(0.85), .red.opacity(0.0)],
+                                        center: .center,
+                                        startRadius: 2,
+                                        endRadius: sqSize * 0.6
+                                    )
+                                }
 
-                                    // Rank / file coordinate labels
-                                    if visualCol == 0 {
-                                        Text("\((sq / 8) + 1)")
-                                            .font(.system(size: max(8, sqSize * 0.22), weight: .bold))
-                                            .foregroundColor(isLight ? theme.darkColor : theme.lightColor)
-                                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                                            .padding(2)
-                                    }
-                                    if visualRow == 7 {
-                                        let fileChar = String(UnicodeScalar(97 + (sq % 8))!)
-                                        Text(fileChar)
-                                            .font(.system(size: max(8, sqSize * 0.22), weight: .bold))
-                                            .foregroundColor(isLight ? theme.darkColor : theme.lightColor)
-                                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                                            .padding(2)
-                                    }
+                                if visualCol == 0 {
+                                    Text("\((sq / 8) + 1)")
+                                        .font(.system(size: max(8, sqSize * 0.21), weight: .bold))
+                                        .foregroundColor(isLight ? theme.darkColor : theme.lightColor)
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                                        .padding(2)
+                                }
+                                if visualRow == 7 {
+                                    let fileChar = String(UnicodeScalar(97 + (sq % 8))!)
+                                    Text(fileChar)
+                                        .font(.system(size: max(8, sqSize * 0.21), weight: .bold))
+                                        .foregroundColor(isLight ? theme.darkColor : theme.lightColor)
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                                        .padding(2)
+                                }
 
-                                    // Piece
-                                    if let piece = position.squares[sq] {
-                                        ChessPieceView(piece: piece, size: sqSize * 0.86)
-                                    }
+                                if let piece = position.squares[sq] {
+                                    ChessPieceView(piece: piece, size: sqSize * 0.86)
+                                }
 
-                                    // Legal move dots
-                                    if isLegalDest {
-                                        if position.squares[sq] != nil {
-                                            Circle()
-                                                .strokeBorder(Color.black.opacity(0.24), lineWidth: max(3, sqSize * 0.09))
-                                                .padding(sqSize * 0.06)
-                                        } else {
-                                            Circle()
-                                                .fill(Color.black.opacity(0.22))
-                                                .frame(width: sqSize * 0.30, height: sqSize * 0.30)
-                                        }
+                                if isLegalDest {
+                                    if position.squares[sq] != nil {
+                                        Circle()
+                                            .strokeBorder(Color.black.opacity(0.26), lineWidth: max(3, sqSize * 0.09))
+                                            .padding(sqSize * 0.06)
+                                    } else {
+                                        Circle()
+                                            .fill(Color.black.opacity(0.24))
+                                            .frame(width: sqSize * 0.30, height: sqSize * 0.30)
                                     }
                                 }
-                                .frame(width: sqSize, height: sqSize)
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    handleSquareTap(sq)
-                                }
+                            }
+                            .frame(width: sqSize, height: sqSize)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                handleSquareTap(sq)
                             }
                         }
                     }
-                }
-
-                // Arrows layer
-                ForEach(arrows) { arrow in
-                    BoardArrowShape(
-                        from: squareCenter(arrow.from, sqSize: sqSize),
-                        to: squareCenter(arrow.to, sqSize: sqSize),
-                        headLen: sqSize * 0.42 * arrow.scale,
-                        headWidth: sqSize * 0.54 * arrow.scale,
-                        shaftWidth: sqSize * 0.20 * arrow.scale
-                    )
-                    .fill(arrow.color.opacity(arrow.opacity))
-                    .allowsHitTesting(false)
-                }
-
-                // Classification Badge pinned on destination square
-                if let bSq = badgeSquare, let cls = badgeClassification {
-                    let center = squareCenter(bSq, sqSize: sqSize)
-                    let badgeSize = max(18, sqSize * 0.44)
-                    Text(cls.badgeText)
-                        .font(.system(size: badgeSize * 0.54, weight: .black, design: .rounded))
-                        .foregroundColor(.white)
-                        .frame(width: badgeSize, height: badgeSize)
-                        .background(cls.color)
-                        .clipShape(Circle())
-                        .overlay(Circle().stroke(Color.white, lineWidth: 1.5))
-                        .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
-                        .position(
-                            x: min(boardSize - badgeSize * 0.52, center.x + sqSize * 0.34),
-                            y: max(badgeSize * 0.52, center.y - sqSize * 0.34)
-                        )
-                        .allowsHitTesting(false)
-                }
-
-                // Promotion overlay
-                if let promo = pendingPromotion {
-                    Color.black.opacity(0.55)
-                        .onTapGesture { pendingPromotion = nil }
-                    HStack(spacing: 12) {
-                        ForEach([PieceType.queen, .rook, .bishop, .knight], id: \.self) { pt in
-                            Button {
-                                let move = ChessMove(from: promo.from, to: promo.to, promotion: pt)
-                                pendingPromotion = nil
-                                selectedSquare = nil
-                                onUserMove?(move)
-                            } label: {
-                                ChessPieceView(piece: ChessPiece(color: position.sideToMove, type: pt), size: sqSize * 0.9)
-                                    .padding(8)
-                                    .background(Color(red: 0.22, green: 0.21, blue: 0.19))
-                                    .cornerRadius(10)
-                            }
-                        }
-                    }
-                    .padding(14)
-                    .background(Color(red: 0.15, green: 0.14, blue: 0.13))
-                    .cornerRadius(16)
-                    .shadow(radius: 10)
-                    .position(x: boardSize / 2, y: boardSize / 2)
                 }
             }
             .frame(width: boardSize, height: boardSize)
-            .clipShape(RoundedRectangle(cornerRadius: 6))
-            .onChange(of: position.toFEN()) { _ in
-                selectedSquare = nil
-                pendingPromotion = nil
+
+            ForEach(arrows) { arrow in
+                BoardArrowShape(
+                    from: squareCenter(arrow.from, sqSize: sqSize),
+                    to: squareCenter(arrow.to, sqSize: sqSize),
+                    headLen: sqSize * 0.42 * arrow.scale,
+                    headWidth: sqSize * 0.54 * arrow.scale,
+                    shaftWidth: sqSize * 0.20 * arrow.scale
+                )
+                .fill(arrow.color.opacity(arrow.opacity))
+                .allowsHitTesting(false)
+            }
+
+            if let bSq = badgeSquare, let cls = badgeClassification {
+                let center = squareCenter(bSq, sqSize: sqSize)
+                let badgeSize = max(18, sqSize * 0.44)
+                Text(cls.badgeText)
+                    .font(.system(size: badgeSize * 0.52, weight: .black, design: .rounded))
+                    .foregroundColor(.white)
+                    .frame(width: badgeSize, height: badgeSize)
+                    .background(cls.color)
+                    .clipShape(Circle())
+                    .overlay(Circle().stroke(Color.white, lineWidth: 1.5))
+                    .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
+                    .position(
+                        x: min(boardSize - badgeSize * 0.52, center.x + sqSize * 0.34),
+                        y: max(badgeSize * 0.52, center.y - sqSize * 0.34)
+                    )
+                    .allowsHitTesting(false)
+            }
+
+            if let promo = pendingPromotion {
+                Color.black.opacity(0.55)
+                    .frame(width: boardSize, height: boardSize)
+                    .onTapGesture { pendingPromotion = nil }
+                HStack(spacing: 12) {
+                    ForEach([PieceType.queen, .rook, .bishop, .knight], id: \.self) { pt in
+                        Button {
+                            let move = ChessMove(from: promo.from, to: promo.to, promotion: pt)
+                            pendingPromotion = nil
+                            selectedSquare = nil
+                            onUserMove?(move)
+                        } label: {
+                            ChessPieceView(piece: ChessPiece(color: position.sideToMove, type: pt), size: sqSize * 0.9)
+                                .padding(8)
+                                .background(Color(red: 0.22, green: 0.21, blue: 0.19))
+                                .cornerRadius(10)
+                        }
+                    }
+                }
+                .padding(14)
+                .background(Color(red: 0.15, green: 0.14, blue: 0.13))
+                .cornerRadius(16)
+                .shadow(radius: 10)
+                .position(x: boardSize / 2, y: boardSize / 2)
             }
         }
-        .aspectRatio(1, contentMode: .fit)
+        .frame(width: boardSize, height: boardSize)
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .shadow(color: .black.opacity(0.45), radius: 8, y: 3)
+        .onChange(of: position.toFEN()) { _ in
+            selectedSquare = nil
+            pendingPromotion = nil
+        }
     }
 
     private func squareFor(visualRow: Int, visualCol: Int) -> Int {
@@ -227,11 +228,7 @@ struct ChessBoardView: View {
         }
 
         if let piece = position.squares[sq], piece.color == position.sideToMove {
-            if selectedSquare == sq {
-                selectedSquare = nil
-            } else {
-                selectedSquare = sq
-            }
+            selectedSquare = (selectedSquare == sq) ? nil : sq
         } else {
             selectedSquare = nil
         }

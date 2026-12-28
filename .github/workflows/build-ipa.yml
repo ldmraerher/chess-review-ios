@@ -80,8 +80,8 @@ jobs:
           > **Resmi Değildir & Ücretsizdir:** Bağımsız açık kaynaklı (GPL v3) projedir, Chess.com ile bağlantısı yoktur.
 
           #### What's New / Yenilikler & Düzeltmeler
-          - **EN:** Added full English & Turkish in-app localization, bilingual documentation (`README`, `HOW_TO_USE`, `CHANGELOG`), and cleaned up unused properties/comments.
-          - **TR:** Uygulama içi tam Türkçe & İngilizce dil desteği, çift dilli kullanım rehberi (`HOW_TO_USE`) ve sürüm günlüğü eklendi; kod içi gereksiz açıklamalar temizlendi.
+          - **EN:** Fixed critical 8x8 board layout stacking bug; enlarged modern board UI; added **Next Key Moment** navigation (auto-skips routine moves), **Retry Move** with hints, auto-scrolling move ribbon, dedicated Summary & Graph sheet, and faster opening evaluation.
+          - **TR:** Tahtada yalnızca tek sıranın görünmesine yol açan kritik düzen hatası düzeltildi; tahta büyütülüp modernleştirildi; sıradan hamleleri atlayan **Sonraki Kritik An** butonu, hatalarda ipuçlu **Tekrar Dene** modu, yatay hamle şeridi ve ayrı Özet & Grafik penceresi eklendi.
           - **Engine:** Bundled Stockfish 19 (`sf_19` + NNUE) running locally on-device (`arm64` NEON).
 
           #### Install / Kurulum

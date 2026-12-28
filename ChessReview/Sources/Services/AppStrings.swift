@@ -35,22 +35,22 @@ struct L10n {
 
     var gamesTab: String { isTR ? "Maçlar" : "Games" }
     var settingsTab: String { isTR ? "Ayarlar" : "Settings" }
-    var analyzeLatest: String { isTR ? "Son Maçı Analiz Et" : "Review Latest Game" }
+    var analyzeLatest: String { isTR ? "Son Maçı İncele" : "Review Latest" }
     var pastePGN: String { isTR ? "PGN Yapıştır" : "Paste PGN" }
-    var gamesHeader: String { isTR ? "Maçlar" : "Games" }
+    var gamesHeader: String { isTR ? "Son Maçlar" : "Recent Games" }
     var chessComUser: String { isTR ? "Chess.com Kullanıcı Adı" : "Chess.com Username" }
     var fetchBtn: String { isTR ? "Getir" : "Fetch" }
     var emptyTitle: String { isTR ? "Sınırsız Oyun İncelemesi" : "Unlimited Game Review" }
     var emptyDesc: String {
         isTR
             ? "Chess.com kullanıcı adını girip maçlarını çekebilir ya da PGN yapıştırarak Stockfish 19 ile sınırsız analiz yapabilirsin."
-            : "Enter your Chess.com username to fetch recent games, or paste a PGN to run unlimited on-device Stockfish 19 reviews."
+            : "Enter your Chess.com username to pull recent games, or paste a PGN for unlimited on-device Stockfish 19 reviews."
     }
-    var tapToReview: String { isTR ? "Stockfish 19 ile incelemek için dokun →" : "Tap to review with Stockfish 19 →" }
+    var tapToReview: String { isTR ? "İncelemek için dokun →" : "Tap to review →" }
     var deleteGame: String { isTR ? "Maçı Sil" : "Delete Game" }
     var clipboardDetected: String { isTR ? "Panoda PGN algılandı" : "PGN detected on clipboard" }
-    var clipboardSub: String { isTR ? "Maçı Stockfish 19 ile anında incele." : "Analyze immediately with Stockfish 19." }
-    var analyzeNow: String { isTR ? "Analiz Et" : "Analyze" }
+    var clipboardSub: String { isTR ? "Stockfish 19 ile hemen incele." : "Review immediately with Stockfish 19." }
+    var analyzeNow: String { isTR ? "İncele" : "Review" }
 
     var gameReviewTitle: String { isTR ? "Oyun İncelemesi" : "Game Review" }
     var copyPGN: String { isTR ? "PGN Kopyala" : "Copy PGN" }
@@ -62,26 +62,33 @@ struct L10n {
     var reanalyze: String { isTR ? "Yeniden Analiz Et" : "Re-analyze" }
     var stop: String { isTR ? "Durdur" : "Stop" }
     var viewReview: String { isTR ? "İnceleme" : "Review" }
-    var viewSummary: String { isTR ? "Özet & Doğruluk" : "Summary" }
+    var viewSummary: String { isTR ? "Özet & Grafik" : "Summary & Graph" }
     var whiteAccuracy: String { isTR ? "Beyaz Doğruluk" : "White Accuracy" }
     var blackAccuracy: String { isTR ? "Siyah Doğruluk" : "Black Accuracy" }
     var waitingSummary: String {
         isTR
             ? "Analiz tamamlandığında doğruluk oranları ve hamle dökümü burada görünecek."
-            : "Accuracy scores and move counts will appear here once analysis finishes."
+            : "Accuracy scores and move breakdown will appear once analysis completes."
     }
     var startPosHint: String {
         isTR
-            ? "Başlangıç konumu. İleri butonuna bas veya tahtada taş oynatarak alternatif hamle dene."
-            : "Starting position. Step forward or move pieces on the board to try lines."
+            ? "Önemli anlara atlamak için alttaki yeşil butona bas veya hamle seç."
+            : "Tap the green button below to jump to key moments, or step move by move."
     }
-    var showFollowUp: String { isTR ? "En İyi Devamı Gör" : "Show Follow-Up" }
+    var nextKeyMoment: String { isTR ? "Sonraki Kritik An" : "Next Key Move" }
+    var allMovesDone: String { isTR ? "Maç Özeti" : "Game Summary" }
+    var showFollowUp: String { isTR ? "Devamını Gör" : "Show Follow-Up" }
+    var retryMove: String { isTR ? "Tekrar Dene" : "Retry" }
+    var hintBtn: String { isTR ? "İpucu" : "Hint" }
+    var retryPrompt: String { isTR ? "Daha iyi bir hamle bul!" : "Find a better move!" }
+    var retryCorrect: String { isTR ? "Harika! En iyi hamleyi buldun." : "Great! You found the best move." }
+    var retryWrong: String { isTR ? "Daha iyisi var — tekrar dene veya İpucu'na bas." : "There's a stronger move — try again or tap Hint." }
     var bestLineLabel: String { isTR ? "Önerilen hat" : "Best line" }
-    var followUpMode: String { isTR ? "En İyi Devam Yolu" : "Follow-Up Line" }
-    var backToGame: String { isTR ? "Ana Maça Dön" : "Back to Game" }
-    var exploreMode: String { isTR ? "Alternatif Hamle Modu" : "Explore Mode" }
+    var followUpMode: String { isTR ? "En İyi Devam" : "Best Follow-Up" }
+    var backToGame: String { isTR ? "Maça Dön" : "Back" }
+    var exploreMode: String { isTR ? "Serbest Keşif" : "Explore Line" }
     var undo: String { isTR ? "Geri Al" : "Undo" }
-    var calculating: String { isTR ? "Stockfish 19 konumu hesaplıyor..." : "Stockfish 19 evaluating..." }
+    var calculating: String { isTR ? "Hesaplanıyor..." : "Evaluating..." }
 
     var importTitle: String { isTR ? "PGN İçe Aktar" : "Import PGN" }
     var importDesc: String {

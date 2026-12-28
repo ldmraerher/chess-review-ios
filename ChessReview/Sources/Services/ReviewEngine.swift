@@ -114,7 +114,11 @@ final class ReviewEngine: ObservableObject {
                 let posBefore = ChessPosition(fen: step.fenBefore)
                 let posAfter = ChessPosition(fen: step.fenAfter)
 
-                let afterRaw = await runStockfish(fen: step.fenAfter, depth: depth, movetimeMs: 1200, multiPV: 3)
+                let isEarlyBook = (idx < 8) && (matchedOpening != nil)
+                let stepDepth = isEarlyBook ? min(depth, 9) : depth
+                let stepTime = isEarlyBook ? 300 : 1200
+
+                let afterRaw = await runStockfish(fen: step.fenAfter, depth: stepDepth, movetimeMs: stepTime, multiPV: 3)
                 if Task.isCancelled { return nil }
 
                 let afterLines: [EngineLineInfo]
