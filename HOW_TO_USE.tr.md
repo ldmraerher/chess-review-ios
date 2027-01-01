@@ -6,7 +6,7 @@
 
 1. [Son sürümden](https://github.com/ldmraerher/chess-review-ios/releases/latest) `ChessReview-iOS.ipa` dosyasını indirin.
 2. Aşağıdaki yöntemlerden biriyle iPhone'unuza kurun:
-   - **SideStore / AltStore:** `.ipa` dosyasını SideStore veya AltStore içinde açıp Apple ID'niz ile imzalayarak kurun.
+   - **SideStore / AltStore:** `.ipa` dosyasını SideStore veya AltStore içinde açıp Apple ID'niz ile imzalayarak kurun. Uzantı sorusu çıkarsa Paylaş menüsünde görünmesi için **Keep Extensions** seçeneğini seçin (haftalık 10 App ID hakkının 2'sini kullanır).
    - **Sideloadly (PC/Mac):** Telefonu bağlayın, `ChessReview-iOS.ipa` dosyasını sürükleyip Start'a basın.
    - **TrollStore:** TrollStore ile açıp doğrudan kurun (7 gün sınırı olmaz).
 
@@ -18,9 +18,10 @@
 
 > **Önemli Bilgi:** Chess.com'un ücretsiz herkese açık arşivi (`PubAPI`), canlı bir maç bittikten sonra maçı listeye birkaç dakika gecikmeyle ekleyebilir. Maç henüz birkaç saniye önce bittiyse hiç beklemeden aşağıdaki **Pano PGN** yöntemini kullanabilirsiniz.
 
-## 3. Beklemeden Anlık İnceleme (Pano & Kestirmeler)
+## 3. Beklemeden Anlık İnceleme (Paylaş Menüsü, Pano & Kestirmeler)
 
-- **Panodan Otomatik Algılama:** Chess.com'da maç bitince **Paylaş -> PGN Kopyala** deyin ve ChessReview'a geçin. Üstte çıkan **Analiz Et** bildirimine basmanız yeterli.
+- **iOS Paylaş Menüsü (Önerilen):** Chess.com'da maç bitince **Oyunu Paylaş** -> paylaşım ekranından doğrudan **ChessReview** uygulamasını seçin. Paylaşılan Chess.com maç bağlantıları veya PGN metni arşiv gecikmesi beklenmeden doğrudan analize aktarılır.
+- **Panodan Otomatik Algılama:** Chess.com'da **Bağlantıyı Kopyala** veya **PGN Kopyala** dedikten sonra ChessReview'a geçin; üstte çıkan **İncele** butonuna basmanız yeterli.
 - **iPhone Kestirmeler (Chess.com'dan çıkınca otomatik açma):**
   1. iPhone'da **Kestirmeler (Shortcuts)** -> **Otomasyon** -> **+** adımlarını açın.
   2. **Uygulama** seçin -> **Chess** uygulamasını ve **Kapandığında** seçeneğini işaretleyip **Hemen Çalıştır** deyin.
@@ -29,10 +30,10 @@
 
 ## 4. Analiz Ekranını Kullanma
 
-- **Alt Kontroller:** Tahtayı çevir, başa sar, geri, otomatik oynat, ileri, sona git.
-- **En İyi Devamı Gör:** Stockfish'in önerdiği devam yolunu tahtada hamle hamle ilerleterek inceleyin.
-- **Alternatif Hamle Dene:** Tahtada istediğiniz taşı oynatarak "şunu oynasaydım ne olurdu?" sorusunu canlı Stockfish 19 skoruyla test edin; **Ana Maça Dön** ile kaldığınız yere dönün.
-- **Özet & Doğruluk Sekmesi:** Beyaz ve Siyah doğruluk yüzdesini ve tüm `!! / ! / ★ / ?! / ? / ??` dağılımını görün.
+- **Sonraki Kritik An & Adım Adım Oynatma:** Alt kısımdaki yeşil butona bastığınızda taşlar ışınlanmadan hamle hamle oynayarak bir sonraki kritik ana (`!!`, `!`, `?!`, `?`, `??`) ilerler. Oynama hızını **Ayarlar -> Hamle Oynama Hızı** altından (`Yavaş`, `Normal`, `Hızlı`, `Anlık`) değiştirebilirsiniz.
+- **Detaylı Koç Anlatımı:** Her hamlede neden iyi veya kötü olduğunu, hatalarda rakibin bu açığı nasıl değerlendirebileceğini ve motorun önerdiği hamlenin neden güçlü olduğunu gösterir.
+- **Tekrar Dene & Devamını Gör:** Hatalı hamlelerde **Tekrar Dene** + **İpucu** ile doğru hamleyi kendiniz bulabilir veya **Devamını Gör** ile en iyi devam yolunu tahtada oynatabilirsiniz.
+- **Serbest Keşif & Özet:** Tahtada dilediğiniz taşı oynatarak canlı varyasyon test edebilir, sağ üstteki **Özet** butonundan doğruluk yüzdelerini görebilirsiniz.
 
 ## 5. Hız ve Derinlik Ayarı
 

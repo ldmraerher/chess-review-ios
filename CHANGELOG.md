@@ -4,6 +4,18 @@ All notable changes, bug fixes, and improvements for **ChessReview iOS** are doc
 
 ---
 
+## v1.3 — Share Extension, Game Link Import, Coach Reasoning & Animated Playback
+
+### Features & Improvements / Yenilikler & İyileştirmeler
+- **EN:** Added an iOS **Share Extension** (`ChessReviewShare.appex`) so ChessReview now appears directly inside Chess.com's **Share Game** sheet; automatically resolves shared Chess.com live/daily game URLs, `.pgn` files, or copied PGNs into an instant review (using Chess.com callback + TCN decoding with PubAPI archive fallback).
+- **TR:** iOS **Paylaş Uzantısı** (`ChessReviewShare.appex`) eklendi; artık Chess.com üzerinden "Oyunu Paylaş" dediğinde paylaşım menüsünde doğrudan **ChessReview** görünür ve paylaşılan oyun bağlantısını veya PGN'i bekletmeden analiz ekranına aktarır.
+- **EN:** Replaced generic move labels with tactical & positional **Coach Explanations** describing *why* a move is strong or weak, *how the opponent can punish* a mistake/blunder, and *why the engine's best move works*.
+- **TR:** "Bu hamle güçlü/zayıf" şeklindeki yüzeysel notlar yerine; hamlenin **neden iyi/kötü olduğunu**, kötü hamlelerde **rakibin bunu nasıl cezalandırabileceğini** ve **en iyi hamlenin mantığını** açıklayan taktik/konumsal Koç anlatımı eklendi.
+- **EN:** Added smooth piece glide animations and **step-by-step playback** when advancing via **Next Key Moment** (pieces play move by move instead of teleporting), configurable in **Settings -> Move Playback Speed** (`Slow`, `Normal`, `Fast`, `Instant`).
+- **TR:** **Sonraki Kritik An** geçişlerinde taşların ışınlanması yerine adım adım akıcı oynayarak ilerlemesi sağlandı; oynama hızı **Ayarlar -> Hamle Oynama Hızı** (`Yavaş`, `Normal`, `Hızlı`, `Anlık`) altından ayarlanabilir hale getirildi.
+
+---
+
 ## v1.2 — Board Layout Fix, Modern UI & Key Moments Review
 
 ### Fixes / Hata Düzeltmeleri

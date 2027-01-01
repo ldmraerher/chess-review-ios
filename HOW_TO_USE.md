@@ -6,7 +6,7 @@
 
 1. Download `ChessReview-iOS.ipa` from the [latest release](https://github.com/ldmraerher/chess-review-ios/releases/latest).
 2. Install it on your iPhone using one of the following:
-   - **SideStore / AltStore:** Share or open the `.ipa` inside SideStore/AltStore to sign with your Apple ID and install.
+   - **SideStore / AltStore:** Share or open the `.ipa` inside SideStore/AltStore to sign with your Apple ID and install. When asked about extensions, tap **Keep Extensions** so ChessReview appears inside the iOS Share menu (uses 2 of the 10 weekly App IDs).
    - **Sideloadly (PC/Mac):** Connect your iPhone, drop `ChessReview-iOS.ipa` into Sideloadly, enter your Apple ID, and click Start.
    - **TrollStore:** Open the `.ipa` in TrollStore and tap Install (no 7-day expiry).
 
@@ -18,9 +18,10 @@
 
 > **Note about Chess.com Public API delay:** Chess.com's public read-only archive usually takes a couple of minutes to index a newly finished live game. If your game just ended seconds ago and hasn't appeared yet, use the **Copy PGN** method below for zero wait.
 
-## 3. Instant Zero-Wait Method (Clipboard / Shortcuts)
+## 3. Instant Zero-Wait Method (Share Sheet / Clipboard / Shortcuts)
 
-- **Via Clipboard:** After finishing a game in Chess.com, tap **Share -> Copy PGN**, then switch to **ChessReview**. A top banner appears immediately — tap **Analyze**.
+- **Via iOS Share Sheet (Recommended):** After finishing a game on Chess.com, tap **Share Game** -> select **ChessReview** from the Share Sheet. Shared Chess.com game URLs and PGNs open automatically without waiting for archive indexing.
+- **Via Clipboard:** Tap **Share -> Copy Link** or **Copy PGN**, then switch to **ChessReview**. A top banner appears immediately — tap **Review**.
 - **Via iOS Shortcuts (Auto-open on leaving Chess.com):**
   1. Open the iOS **Shortcuts** app -> **Automation** -> **+**.
   2. Choose **App** -> select **Chess** -> check **Is Closed** -> select **Run Immediately**.
@@ -29,10 +30,10 @@
 
 ## 4. Using the Analysis Board
 
-- **Bottom Controls:** Flip board, Jump to start, Previous move, Auto-play, Next move, Jump to end.
-- **Show Follow-Up:** Tap on any analyzed move to step forward through Stockfish 19's recommended continuation line.
-- **Try What-If Moves:** Tap any piece on the board and move it to a legal square to evaluate custom variations live. Tap **Back to Game** anytime to return.
-- **Summary Tab:** View White and Black overall Accuracy % and move classification counts (`!!` down to `??`).
+- **Next Key Moment & Animated Stepping:** Tap the green bottom button to step move by move smoothly toward the next critical turning point (`!!`, `!`, `?!`, `?`, `??`). Change the stepping speed in **Settings -> Move Playback Speed** (`Slow`, `Normal`, `Fast`, `Instant`).
+- **Tactical Coach Card:** Explains why strong moves work, why mistakes weaken the position, how the opponent could punish errors, and why Stockfish preferred another line.
+- **Retry & Follow-Up:** Tap **Retry** on mistakes/blunders to find the best move with hints, or **Show Follow-Up** to watch the engine line play on the board.
+- **Explore Variations & Summary:** Drag/tap any legal move to explore custom lines live; tap **Summary** in the top bar for accuracy scores and move breakdown.
 
 ## 5. Adjusting Speed vs Strength
 

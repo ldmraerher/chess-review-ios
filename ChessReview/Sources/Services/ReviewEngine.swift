@@ -179,9 +179,15 @@ final class ReviewEngine: ObservableObject {
                     deliveredMate: (evalAfter.isMate && ((step.color == .white && evalAfter.mateWhite > 0) || (step.color == .black && evalAfter.mateWhite < 0)))
                 )
 
-                let comment = Self.makeComment(
-                    san: step.san,
-                    bestSAN: bestMoveSAN,
+                let explanation = CoachExplainer.explain(
+                    step: step,
+                    posBefore: posBefore,
+                    posAfter: posAfter,
+                    bestMoveUCI: bestMoveUCI,
+                    bestMoveSAN: bestMoveSAN,
+                    bestLineUCI: bestLine?.pvUCI ?? [bestMoveUCI],
+                    bestLineSAN: bestLine?.pvSAN ?? [bestMoveSAN],
+                    afterLines: afterLines,
                     cls: cls,
                     evalBefore: evalBefore,
                     evalAfter: evalAfter,
@@ -210,7 +216,9 @@ final class ReviewEngine: ObservableObject {
                     winPctLoss: winLoss,
                     accuracy: acc,
                     classification: cls,
-                    commentTR: comment,
+                    commentTR: explanation.summary,
+                    opponentPlan: explanation.opponentPlan,
+                    betterIdea: explanation.betterIdea,
                     openingName: matchedOpening?.name
                 )
 
@@ -323,60 +331,5 @@ final class ReviewEngine: ObservableObject {
         }
         let avg = moves.isEmpty ? 0.0 : (sumAcc / Double(moves.count))
         return SideReviewStats(accuracy: avg, counts: counts)
-    }
-
-    private static func makeComment(
-        san: String,
-        bestSAN: String,
-        cls: MoveClassification,
-        evalBefore: EngineEval,
-        evalAfter: EngineEval,
-        openingName: String?,
-        isTR: Bool
-    ) -> String {
-        if !isTR {
-            switch cls {
-            case .book:
-                if let op = openingName { return "\(san) is a book move (\(op))." }
-                return "\(san) is a known opening move."
-            case .brilliant:
-                return "\(san)!! Brilliant sacrifice that keeps the advantage."
-            case .great:
-                return "\(san)! Great move — the only move that holds the position."
-            case .best:
-                return "\(san) is the best move."
-            case .excellent:
-                return "\(san) is an excellent move."
-            case .good:
-                return "\(san) is solid (\(bestSAN) was slightly stronger)."
-            case .inaccuracy:
-                return "\(san)?! is an inaccuracy — \(bestSAN) was better (\(evalBefore.formattedLabel) -> \(evalAfter.formattedLabel))."
-            case .mistake:
-                return "\(san)? is a mistake — \(bestSAN) was best (\(evalBefore.formattedLabel) -> \(evalAfter.formattedLabel))."
-            case .blunder:
-                return "\(san)?? is a blunder — \(bestSAN) was much better (\(evalBefore.formattedLabel) -> \(evalAfter.formattedLabel))."
-            }
-        }
-        switch cls {
-        case .book:
-            if let op = openingName { return "\(san) teori hamlesi (\(op))." }
-            return "\(san) bilinen bir açılış hamlesi."
-        case .brilliant:
-            return "\(san)!! Parlak fedakârlık — üstünlüğü koruyan yaratıcı hamle."
-        case .great:
-            return "\(san)! Harika — konumu tutan tek kritik hamle."
-        case .best:
-            return "\(san) motorun seçtiği en iyi hamle."
-        case .excellent:
-            return "\(san) çok güçlü bir hamle."
-        case .good:
-            return "\(san) sağlam bir hamle (\(bestSAN) biraz daha iyiydi)."
-        case .inaccuracy:
-            return "\(san)?! küçük bir kusur — en iyi devam \(bestSAN) idi (\(evalBefore.formattedLabel) → \(evalAfter.formattedLabel))."
-        case .mistake:
-            return "\(san)? hata — \(bestSAN) oynanmalıydı (\(evalBefore.formattedLabel) → \(evalAfter.formattedLabel))."
-        case .blunder:
-            return "\(san)?? büyük hata! \(bestSAN) çok daha iyiydi (\(evalBefore.formattedLabel) → \(evalAfter.formattedLabel))."
-        }
     }
 }

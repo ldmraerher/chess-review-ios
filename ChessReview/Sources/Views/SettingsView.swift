@@ -29,10 +29,15 @@ struct SettingsView: View {
                             Text(theme.displayName(isTR: t.isTR)).tag(theme)
                         }
                     }
+                    Picker(t.moveSpeedLabel, selection: $store.playbackSpeed) {
+                        ForEach(PlaybackSpeed.allCases) { speed in
+                            Text(speed.displayName(isTR: t.isTR)).tag(speed)
+                        }
+                    }
                 } header: {
                     Text(t.engineSection)
                 } footer: {
-                    Text(t.engineFooter)
+                    Text("\(t.engineFooter) \(t.moveSpeedFooter)")
                 }
 
                 Section {

@@ -21,6 +21,11 @@ struct GameReviewView: View {
     @State private var retryHintSquare: Int? = nil
 
     @State private var customMoves: [(pos: ChessPosition, move: ChessMove, san: String)] = []
+    @State private var playbackTask: Task<Void, Never>? = nil
+    @State private var steppingTargetPly: Int? = nil
+    @State private var lastStepDirection: Int = 1
+    @State private var followUpTask: Task<Void, Never>? = nil
+    @State private var isPlayingFollowUp: Bool = false
 
     private enum RetryState {
         case none, waiting, correct(String), wrong(String)
@@ -165,7 +170,7 @@ struct GameReviewView: View {
             Color(red: 0.118, green: 0.114, blue: 0.106).ignoresSafeArea()
 
             GeometryReader { screen in
-                let boardSide = min(screen.size.width - 32, screen.size.height * 0.55)
+                let boardSide = min(screen.size.width - 34, screen.size.height * 0.50)
 
                 VStack(spacing: 8) {
                     topHeaderBar
@@ -190,6 +195,8 @@ struct GameReviewView: View {
                                 hintSquare: retryHintSquare,
                                 arrows: activeArrows,
                                 interactiveEnabled: true,
+                                animationDuration: store.playbackSpeed.glideDurationSeconds,
+                                shouldAnimateLastMove: lastStepDirection >= 0 || isInFollowUpMode || isInExploreMode || isInRetryMode,
                                 onUserMove: handleBoardMove
                             )
                         }
@@ -236,7 +243,7 @@ struct GameReviewView: View {
                 onSelectPly: { ply in
                     showSummarySheet = false
                     exitSubModes()
-                    currentPlyIndex = ply
+                    navigateStepByStep(to: ply)
                 }
             )
         }
@@ -247,6 +254,7 @@ struct GameReviewView: View {
             }
         }
         .onDisappear {
+            cancelPlayback()
             store.reviewEngine.cancelExplore()
         }
     }
@@ -539,12 +547,21 @@ struct GameReviewView: View {
                         .font(.caption.weight(.bold)).foregroundColor(.white)
                     Spacer()
                     Button {
+                        toggleFollowUpAutoPlay()
+                    } label: {
+                        Image(systemName: isPlayingFollowUp ? "pause.fill" : "play.fill")
+                            .foregroundColor(.white)
+                            .padding(5).background(Color.white.opacity(0.14)).cornerRadius(6)
+                    }
+                    Button {
+                        stopFollowUpAutoPlay()
                         if followUpIndex > 1 { followUpIndex -= 1 } else { exitSubModes() }
                     } label: {
                         Image(systemName: "chevron.left").foregroundColor(.white)
                             .padding(5).background(Color.white.opacity(0.14)).cornerRadius(6)
                     }
                     Button {
+                        stopFollowUpAutoPlay()
                         if followUpIndex < followUpMovesUCI.count { followUpIndex += 1 }
                     } label: {
                         Image(systemName: "chevron.right")
@@ -570,62 +587,117 @@ struct GameReviewView: View {
             .cornerRadius(12)
         } else if let am = currentAnalyzedMove {
             let canRetry = (am.classification == .inaccuracy || am.classification == .mistake || am.classification == .blunder)
-            VStack(alignment: .leading, spacing: 7) {
-                HStack(spacing: 9) {
+            let coachContent = VStack(alignment: .leading, spacing: 7) {
+                HStack(spacing: 8) {
                     Text(am.classification.badgeText)
                         .font(.system(size: 13, weight: .black, design: .rounded))
                         .foregroundColor(.white)
-                        .frame(width: 30, height: 30)
+                        .frame(width: 28, height: 28)
                         .background(am.classification.color)
                         .clipShape(Circle())
                         .shadow(color: am.classification.color.opacity(0.45), radius: 4)
 
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\(am.moveNumber).\(am.color == .black ? ".." : "") \(am.san) · \(am.classification.title(isTR: t.isTR))")
-                            .font(.subheadline.weight(.bold))
-                            .foregroundColor(.white)
-                        Text(am.commentTR)
+                    Text("\(am.moveNumber).\(am.color == .black ? ".." : "") \(am.san) · \(am.classification.title(isTR: t.isTR))")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundColor(.white)
+
+                    Spacer()
+
+                    Text("\(am.evalBefore.formattedLabel) → \(am.evalAfter.formattedLabel)")
+                        .font(.caption2.weight(.bold).monospaced())
+                        .foregroundColor(.white.opacity(0.85))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Color.white.opacity(0.09))
+                        .cornerRadius(5)
+                }
+
+                Text(am.commentTR)
+                    .font(.caption)
+                    .foregroundColor(.white.opacity(0.92))
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if let oppPlan = am.opponentPlan, !oppPlan.isEmpty {
+                    HStack(alignment: .top, spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill")
                             .font(.caption2)
-                            .foregroundColor(.white.opacity(0.78))
-                            .lineLimit(2)
+                            .foregroundColor(Color(red: 0.95, green: 0.52, blue: 0.22))
+                            .padding(.top, 2)
+                        Text(oppPlan)
+                            .font(.caption2)
+                            .foregroundColor(Color(red: 1.0, green: 0.86, blue: 0.72))
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    Spacer()
+                    .padding(7)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(red: 0.90, green: 0.45, blue: 0.17).opacity(0.14))
+                    .cornerRadius(8)
                 }
 
-                HStack(spacing: 8) {
-                    if canRetry {
-                        Button {
-                            retryTargetPly = am.ply
-                            retryFeedback = .waiting
-                            retryHintSquare = nil
-                            customMoves = []
-                        } label: {
-                            Label(t.retryMove, systemImage: "arrow.uturn.backward.circle.fill")
-                                .font(.caption2.weight(.bold))
-                                .foregroundColor(.white)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(Color(red: 0.21, green: 0.58, blue: 0.91))
-                                .cornerRadius(7)
-                        }
+                if let better = am.betterIdea, !better.isEmpty {
+                    HStack(alignment: .top, spacing: 6) {
+                        Image(systemName: "checkmark.seal.fill")
+                            .font(.caption2)
+                            .foregroundColor(Color(red: 0.51, green: 0.71, blue: 0.30))
+                            .padding(.top, 2)
+                        Text(better)
+                            .font(.caption2)
+                            .foregroundColor(Color(red: 0.85, green: 0.95, blue: 0.75))
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-
-                    if !am.bestLineUCI.isEmpty && am.classification != .book {
-                        Button {
-                            followUpMovesUCI = am.bestLineUCI
-                            followUpIndex = 1
-                        } label: {
-                            Label(t.showFollowUp, systemImage: "play.circle.fill")
-                                .font(.caption2.weight(.bold))
-                                .foregroundColor(.black)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(Color(red: 0.51, green: 0.71, blue: 0.30))
-                                .cornerRadius(7)
-                        }
-                    }
-                    Spacer()
+                    .padding(7)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(red: 0.51, green: 0.71, blue: 0.30).opacity(0.14))
+                    .cornerRadius(8)
                 }
+
+                if canRetry || (!am.bestLineUCI.isEmpty && am.classification != .book) {
+                    HStack(spacing: 8) {
+                        if canRetry {
+                            Button {
+                                cancelPlayback()
+                                retryTargetPly = am.ply
+                                retryFeedback = .waiting
+                                retryHintSquare = nil
+                                customMoves = []
+                            } label: {
+                                Label(t.retryMove, systemImage: "arrow.uturn.backward.circle.fill")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(Color(red: 0.21, green: 0.58, blue: 0.91))
+                                    .cornerRadius(7)
+                            }
+                        }
+
+                        if !am.bestLineUCI.isEmpty && am.classification != .book {
+                            Button {
+                                cancelPlayback()
+                                followUpMovesUCI = am.bestLineUCI
+                                followUpIndex = 1
+                                toggleFollowUpAutoPlay()
+                            } label: {
+                                Label(t.showFollowUp, systemImage: "play.circle.fill")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundColor(.black)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(Color(red: 0.51, green: 0.71, blue: 0.30))
+                                    .cornerRadius(7)
+                            }
+                        }
+                        Spacer()
+                    }
+                }
+            }
+
+            ViewThatFits(in: .vertical) {
+                coachContent
+                ScrollView(.vertical, showsIndicators: false) {
+                    coachContent
+                }
+                .frame(maxHeight: 155)
             }
             .padding(10)
             .background(Color(red: 0.175, green: 0.170, blue: 0.160))
@@ -658,7 +730,7 @@ struct GameReviewView: View {
                             let selected = (currentPlyIndex == step.ply)
                             Button {
                                 exitSubModes()
-                                currentPlyIndex = step.ply
+                                navigateStepByStep(to: step.ply)
                             } label: {
                                 HStack(spacing: 4) {
                                     if step.color == .white {
@@ -733,17 +805,22 @@ struct GameReviewView: View {
 
             // Big Chess.com Green Key-Moments Button
             Button {
-                if let nextKey = nextKeyMomentPly {
+                if let activeTarget = steppingTargetPly {
+                    cancelPlayback()
+                    lastStepDirection = (activeTarget >= currentPlyIndex ? 1 : -1)
+                    currentPlyIndex = activeTarget
+                } else if let nextKey = nextKeyMomentPly {
                     exitSubModes()
-                    currentPlyIndex = nextKey
+                    navigateStepByStep(to: nextKey)
                 } else {
                     showSummarySheet = true
                 }
             } label: {
                 HStack(spacing: 6) {
-                    Text(nextKeyMomentPly != nil ? t.nextKeyMoment : t.allMovesDone)
+                    Text(steppingTargetPly != nil ? t.steppingStatus : (nextKeyMomentPly != nil ? t.nextKeyMoment : t.allMovesDone))
                         .font(.subheadline.weight(.bold))
-                    Image(systemName: nextKeyMomentPly != nil ? "chevron.forward.2" : "chart.bar.fill")
+                        .lineLimit(1)
+                    Image(systemName: steppingTargetPly != nil ? "forward.end.fill" : (nextKeyMomentPly != nil ? "chevron.forward.2" : "chart.bar.fill"))
                         .font(.system(size: 13, weight: .bold))
                 }
                 .foregroundColor(.black)
@@ -773,15 +850,18 @@ struct GameReviewView: View {
     // MARK: - Helpers
 
     private func stepForward() {
+        cancelPlayback()
         if isInFollowUpMode {
             if followUpIndex < followUpMovesUCI.count { followUpIndex += 1 }
             return
         }
         exitSubModes()
+        lastStepDirection = 1
         if currentPlyIndex < totalPlies - 1 { currentPlyIndex += 1 }
     }
 
     private func stepBackward() {
+        cancelPlayback()
         if isInRetryMode {
             exitSubModes()
             return
@@ -794,10 +874,72 @@ struct GameReviewView: View {
             if followUpIndex > 1 { followUpIndex -= 1 } else { exitSubModes() }
             return
         }
+        lastStepDirection = -1
         if currentPlyIndex >= 0 { currentPlyIndex -= 1 }
     }
 
+    private func cancelPlayback() {
+        playbackTask?.cancel()
+        playbackTask = nil
+        steppingTargetPly = nil
+        stopFollowUpAutoPlay()
+    }
+
+    private func stopFollowUpAutoPlay() {
+        followUpTask?.cancel()
+        followUpTask = nil
+        isPlayingFollowUp = false
+    }
+
+    private func toggleFollowUpAutoPlay() {
+        if isPlayingFollowUp {
+            stopFollowUpAutoPlay()
+            return
+        }
+        guard !followUpMovesUCI.isEmpty else { return }
+        if followUpIndex >= followUpMovesUCI.count {
+            followUpIndex = 1
+        }
+        let delayNs = max(UInt64(260_000_000), store.playbackSpeed.stepDelayNanoseconds)
+        isPlayingFollowUp = true
+        followUpTask = Task { @MainActor in
+            while !Task.isCancelled && followUpIndex < followUpMovesUCI.count {
+                try? await Task.sleep(nanoseconds: delayNs)
+                if Task.isCancelled { break }
+                if followUpIndex < followUpMovesUCI.count {
+                    followUpIndex += 1
+                }
+            }
+            isPlayingFollowUp = false
+        }
+    }
+
+    private func navigateStepByStep(to targetPly: Int) {
+        cancelPlayback()
+        let clamped = max(-1, min(totalPlies - 1, targetPly))
+        let delayNs = store.playbackSpeed.stepDelayNanoseconds
+        if delayNs == 0 || abs(clamped - currentPlyIndex) <= 1 {
+            lastStepDirection = (clamped >= currentPlyIndex) ? 1 : -1
+            currentPlyIndex = clamped
+            return
+        }
+
+        steppingTargetPly = clamped
+        playbackTask = Task { @MainActor in
+            while !Task.isCancelled && currentPlyIndex != clamped {
+                let dir = clamped > currentPlyIndex ? 1 : -1
+                lastStepDirection = dir
+                currentPlyIndex += dir
+                if currentPlyIndex == clamped { break }
+                try? await Task.sleep(nanoseconds: delayNs)
+            }
+            steppingTargetPly = nil
+            playbackTask = nil
+        }
+    }
+
     private func exitSubModes() {
+        cancelPlayback()
         followUpMovesUCI = []
         followUpIndex = 0
         retryTargetPly = nil

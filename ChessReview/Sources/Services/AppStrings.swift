@@ -43,12 +43,12 @@ struct L10n {
     var emptyTitle: String { isTR ? "Sınırsız Oyun İncelemesi" : "Unlimited Game Review" }
     var emptyDesc: String {
         isTR
-            ? "Chess.com kullanıcı adını girip maçlarını çekebilir ya da PGN yapıştırarak Stockfish 19 ile sınırsız analiz yapabilirsin."
-            : "Enter your Chess.com username to pull recent games, or paste a PGN for unlimited on-device Stockfish 19 reviews."
+            ? "Chess.com kullanıcı adını girip maçlarını çekebilir, Paylaş menüsünden ChessReview'u seçebilir veya PGN/link yapıştırarak Stockfish 19 ile sınırsız analiz yapabilirsin."
+            : "Enter your Chess.com username, choose ChessReview in the Share menu, or paste a PGN/game link for unlimited on-device Stockfish 19 reviews."
     }
     var tapToReview: String { isTR ? "İncelemek için dokun →" : "Tap to review →" }
     var deleteGame: String { isTR ? "Maçı Sil" : "Delete Game" }
-    var clipboardDetected: String { isTR ? "Panoda PGN algılandı" : "PGN detected on clipboard" }
+    var clipboardDetected: String { isTR ? "Panoda maç/PGN algılandı" : "Game/PGN detected on clipboard" }
     var clipboardSub: String { isTR ? "Stockfish 19 ile hemen incele." : "Review immediately with Stockfish 19." }
     var analyzeNow: String { isTR ? "İncele" : "Review" }
 
@@ -90,15 +90,22 @@ struct L10n {
     var undo: String { isTR ? "Geri Al" : "Undo" }
     var calculating: String { isTR ? "Hesaplanıyor..." : "Evaluating..." }
 
-    var importTitle: String { isTR ? "PGN İçe Aktar" : "Import PGN" }
+    var importTitle: String { isTR ? "PGN veya Bağlantı Aktar" : "Import PGN or Link" }
     var importDesc: String {
         isTR
-            ? "Chess.com veya Lichess'ten kopyaladığın PGN metnini yapıştır. Analiz cihaz içinde ücretsiz çalışır."
-            : "Paste a PGN copied from Chess.com or Lichess. All analysis runs locally on your device."
+            ? "Chess.com maç bağlantısını (https://www.chess.com/game/...) veya PGN metnini yapıştır. Analiz cihaz içinde ücretsiz çalışır."
+            : "Paste a Chess.com game URL (https://www.chess.com/game/...) or PGN text. All analysis runs locally on your device."
     }
     var pasteFromClip: String { isTR ? "Panodan Yapıştır" : "Paste Clipboard" }
     var close: String { isTR ? "Kapat" : "Close" }
-    var invalidPGN: String { isTR ? "Geçerli hamle veya PGN algılanamadı." : "No valid chess moves or PGN found." }
+    var invalidPGN: String { isTR ? "Geçerli PGN veya Chess.com maç bağlantısı algılanamadı." : "No valid PGN or Chess.com game link found." }
+    var steppingStatus: String { isTR ? "İlerleniyor... (Dokun = Geç)" : "Stepping... (Tap = Skip)" }
+    var moveSpeedLabel: String { isTR ? "Hamle Oynama Hızı" : "Move Playback Speed" }
+    var moveSpeedFooter: String {
+        isTR
+            ? "Sonraki Kritik An'a geçerken taşların hamle hamle oynama hızını belirler."
+            : "Controls piece movement and step-by-step speed when advancing to key moments."
+    }
 
     var accountSection: String { isTR ? "Chess.com Hesabı" : "Chess.com Account" }
     var usernamePlaceholder: String { isTR ? "Kullanıcı Adı" : "Username" }

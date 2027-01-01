@@ -29,10 +29,48 @@ struct ChessBoardView: View {
     let hintSquare: Int?
     let arrows: [BoardArrow]
     let interactiveEnabled: Bool
+    let animationDuration: Double
+    let shouldAnimateLastMove: Bool
     let onUserMove: ((ChessMove) -> Void)?
 
     @State private var selectedSquare: Int? = nil
     @State private var pendingPromotion: (from: Int, to: Int)? = nil
+    @State private var glideMove: ChessMove? = nil
+    @State private var glidePiece: ChessPiece? = nil
+    @State private var glideRookMove: ChessMove? = nil
+    @State private var glideRookPiece: ChessPiece? = nil
+    @State private var glideProgress: Bool = true
+    @State private var glideToken: Int = 0
+
+    init(
+        boardSize: CGFloat,
+        position: ChessPosition,
+        theme: BoardTheme,
+        flipped: Bool,
+        lastMove: ChessMove?,
+        badgeSquare: Int?,
+        badgeClassification: MoveClassification?,
+        hintSquare: Int?,
+        arrows: [BoardArrow],
+        interactiveEnabled: Bool,
+        animationDuration: Double = 0.25,
+        shouldAnimateLastMove: Bool = true,
+        onUserMove: ((ChessMove) -> Void)?
+    ) {
+        self.boardSize = boardSize
+        self.position = position
+        self.theme = theme
+        self.flipped = flipped
+        self.lastMove = lastMove
+        self.badgeSquare = badgeSquare
+        self.badgeClassification = badgeClassification
+        self.hintSquare = hintSquare
+        self.arrows = arrows
+        self.interactiveEnabled = interactiveEnabled
+        self.animationDuration = animationDuration
+        self.shouldAnimateLastMove = shouldAnimateLastMove
+        self.onUserMove = onUserMove
+    }
 
     private var legalFromSelected: [ChessMove] {
         guard let sel = selectedSquare, interactiveEnabled else { return [] }
@@ -104,7 +142,11 @@ struct ChessBoardView: View {
                                 }
 
                                 if let piece = position.squares[sq] {
-                                    ChessPieceView(piece: piece, size: sqSize * 0.86)
+                                    let hidePrimary = (glideMove?.to == sq)
+                                    let hideRook = (glideRookMove?.to == sq)
+                                    if !hidePrimary && !hideRook {
+                                        ChessPieceView(piece: piece, size: sqSize * 0.86)
+                                    }
                                 }
 
                                 if isLegalDest {
@@ -140,6 +182,22 @@ struct ChessBoardView: View {
                 )
                 .fill(arrow.color.opacity(arrow.opacity))
                 .allowsHitTesting(false)
+            }
+
+            if let gm = glideMove, let gp = glidePiece {
+                let startPt = squareCenter(gm.from, sqSize: sqSize)
+                let endPt = squareCenter(gm.to, sqSize: sqSize)
+                ChessPieceView(piece: gp, size: sqSize * 0.86)
+                    .position(glideProgress ? endPt : startPt)
+                    .allowsHitTesting(false)
+            }
+
+            if let rm = glideRookMove, let rp = glideRookPiece {
+                let startPt = squareCenter(rm.from, sqSize: sqSize)
+                let endPt = squareCenter(rm.to, sqSize: sqSize)
+                ChessPieceView(piece: rp, size: sqSize * 0.86)
+                    .position(glideProgress ? endPt : startPt)
+                    .allowsHitTesting(false)
             }
 
             if let bSq = badgeSquare, let cls = badgeClassification {
@@ -192,6 +250,57 @@ struct ChessBoardView: View {
         .onChange(of: position.toFEN()) { _ in
             selectedSquare = nil
             pendingPromotion = nil
+            triggerGlideIfNeeded()
+        }
+    }
+
+    private func triggerGlideIfNeeded() {
+        guard shouldAnimateLastMove,
+              animationDuration > 0.01,
+              let mv = lastMove,
+              mv.from != mv.to,
+              let movingPiece = position.squares[mv.to] else {
+            glideMove = nil
+            glidePiece = nil
+            glideRookMove = nil
+            glideRookPiece = nil
+            return
+        }
+
+        glideToken += 1
+        let activeToken = glideToken
+
+        glideMove = mv
+        glidePiece = movingPiece
+
+        if movingPiece.type == .king && abs((mv.to % 8) - (mv.from % 8)) == 2 {
+            let rankBase = (mv.from / 8) * 8
+            if mv.to % 8 == 6, let rp = position.squares[rankBase + 5] {
+                glideRookMove = ChessMove(from: rankBase + 7, to: rankBase + 5)
+                glideRookPiece = rp
+            } else if mv.to % 8 == 2, let rp = position.squares[rankBase + 3] {
+                glideRookMove = ChessMove(from: rankBase + 0, to: rankBase + 3)
+                glideRookPiece = rp
+            } else {
+                glideRookMove = nil; glideRookPiece = nil
+            }
+        } else {
+            glideRookMove = nil
+            glideRookPiece = nil
+        }
+
+        glideProgress = false
+        withAnimation(.easeInOut(duration: animationDuration)) {
+            glideProgress = true
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + animationDuration + 0.03) {
+            if glideToken == activeToken {
+                glideMove = nil
+                glidePiece = nil
+                glideRookMove = nil
+                glideRookPiece = nil
+            }
         }
     }
 

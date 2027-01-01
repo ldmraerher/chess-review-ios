@@ -30,6 +30,9 @@ final class AppStore: ObservableObject {
     @Published var appLanguage: AppLanguage {
         didSet { UserDefaults.standard.set(appLanguage.rawValue, forKey: "appLanguage") }
     }
+    @Published var playbackSpeed: PlaybackSpeed {
+        didSet { UserDefaults.standard.set(playbackSpeed.rawValue, forKey: "playbackSpeed") }
+    }
 
     var l10n: L10n { L10n(appLanguage) }
 
@@ -75,6 +78,12 @@ final class AppStore: ObservableObject {
             self.appLanguage = lang
         } else {
             self.appLanguage = .auto
+        }
+        if let rawSpeed = UserDefaults.standard.string(forKey: "playbackSpeed"),
+           let speed = PlaybackSpeed(rawValue: rawSpeed) {
+            self.playbackSpeed = speed
+        } else {
+            self.playbackSpeed = .normal
         }
 
         loadCache()
@@ -175,13 +184,14 @@ final class AppStore: ObservableObject {
     }
 
     func checkClipboardForPGN() {
+        Task { await consumePendingSharePayloadIfAny() }
         guard clipboardAutoDetect else { return }
         let pb = UIPasteboard.general
         guard pb.changeCount != lastIgnoredPasteChangeCount else { return }
         guard pb.hasStrings, let text = pb.string?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else {
             return
         }
-        if looksLikePGN(text) {
+        if looksLikePGN(text) || ChessComAPI.extractChessComGameURL(from: text) != nil {
             clipboardDetectedPGN = text
         }
     }
@@ -192,16 +202,89 @@ final class AppStore: ObservableObject {
     }
 
     func acceptClipboardPGN() {
-        guard let pgn = clipboardDetectedPGN else { return }
+        guard let payload = clipboardDetectedPGN else { return }
         dismissClipboardBanner()
-        importPGN(pgn, openImmediately: true)
+        Task {
+            await importFromInput(payload, openImmediately: true)
+        }
+    }
+
+    func importFromInput(_ rawText: String, openImmediately: Bool = true) async {
+        let trimmed = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+
+        if PGNParser.parse(pgn: trimmed) != nil || looksLikePGN(trimmed) {
+            importPGN(trimmed, openImmediately: openImmediately)
+            return
+        }
+
+        if ChessComAPI.extractChessComGameURL(from: trimmed) != nil {
+            isLoadingGames = true
+            errorMessage = nil
+            do {
+                let fetched = try await ChessComAPI.shared.fetchGame(fromSharedText: trimmed, usernameFallback: username)
+                if let idx = games.firstIndex(where: { $0.id == fetched.id }) {
+                    let existing = games[idx]
+                    isLoadingGames = false
+                    if openImmediately { openAndAnalyze(game: existing) }
+                    return
+                }
+                games.insert(fetched, at: 0)
+                saveCache()
+                isLoadingGames = false
+                if openImmediately {
+                    openAndAnalyze(game: fetched)
+                }
+            } catch {
+                isLoadingGames = false
+                errorMessage = l10n.isTR
+                    ? "Chess.com bağlantısı alınamadı. Maç henüz arşivlenmemişse PGN olarak kopyalayıp yapıştırabilirsiniz."
+                    : "Could not load Chess.com game link. Try sharing/copying the PGN directly if the match just finished."
+            }
+            return
+        }
+
+        errorMessage = l10n.invalidPGN
+    }
+
+    private func sharedAppGroupIDs() -> [String] {
+        var ids: [String] = []
+        if let bundleId = Bundle.main.bundleIdentifier, !bundleId.isEmpty {
+            ids.append("group.\(bundleId)")
+        }
+        if !ids.contains("group.com.ldmraerher.chessreview") {
+            ids.append("group.com.ldmraerher.chessreview")
+        }
+        return ids
+    }
+
+    func consumePendingSharePayloadIfAny() async {
+        for gid in sharedAppGroupIDs() {
+            if let defaults = UserDefaults(suiteName: gid),
+               let payload = defaults.string(forKey: "pendingSharePayload")?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !payload.isEmpty {
+                defaults.removeObject(forKey: "pendingSharePayload")
+                defaults.synchronize()
+                await importFromInput(payload, openImmediately: true)
+                return
+            }
+            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: gid) {
+                let fileURL = container.appendingPathComponent("pending_share.txt")
+                if let text = try? String(contentsOf: fileURL, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines),
+                   !text.isEmpty {
+                    try? FileManager.default.removeItem(at: fileURL)
+                    await importFromInput(text, openImmediately: true)
+                    return
+                }
+            }
+        }
     }
 
     func handleIncomingURL(_ url: URL) async {
         if url.isFileURL {
             if let data = try? Data(contentsOf: url),
                let text = String(data: data, encoding: .utf8) {
-                importPGN(text, openImmediately: true)
+                await importFromInput(text, openImmediately: true)
             }
             return
         }
@@ -219,12 +302,24 @@ final class AppStore: ObservableObject {
                 await fetchGames(openLatestImmediately: true)
             }
         } else if host == "analyze" || host == "import" {
-            if let pgn = comps?.queryItems?.first(where: { $0.name == "pgn" || $0.name == "text" })?.value {
-                importPGN(pgn, openImmediately: true)
+            if let payload = comps?.queryItems?.first(where: { $0.name == "pgn" || $0.name == "text" || $0.name == "url" })?.value {
+                for gid in sharedAppGroupIDs() {
+                    UserDefaults(suiteName: gid)?.removeObject(forKey: "pendingSharePayload")
+                    if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: gid) {
+                        try? FileManager.default.removeItem(at: container.appendingPathComponent("pending_share.txt"))
+                    }
+                }
+                lastIgnoredPasteChangeCount = UIPasteboard.general.changeCount
+                clipboardDetectedPGN = nil
+                await importFromInput(payload, openImmediately: true)
             } else {
-                checkClipboardForPGN()
-                if clipboardDetectedPGN != nil {
-                    acceptClipboardPGN()
+                await consumePendingSharePayloadIfAny()
+                if activeGame == nil {
+                    checkClipboardForPGN()
+                    if let detected = clipboardDetectedPGN {
+                        dismissClipboardBanner()
+                        await importFromInput(detected, openImmediately: true)
+                    }
                 }
             }
         }

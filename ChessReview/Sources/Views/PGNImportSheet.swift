@@ -53,12 +53,16 @@ struct PGNImportSheet: View {
                         }
 
                         Button {
-                            if PGNParser.parse(pgn: pgnText) == nil {
+                            let isLink = ChessComAPI.extractChessComGameURL(from: pgnText) != nil
+                            if !isLink && PGNParser.parse(pgn: pgnText) == nil {
                                 localError = t.invalidPGN
                                 return
                             }
+                            let textToImport = pgnText
                             dismiss()
-                            store.importPGN(pgnText, openImmediately: true)
+                            Task {
+                                await store.importFromInput(textToImport, openImmediately: true)
+                            }
                         } label: {
                             Label(t.analyzeNow, systemImage: "sparkles")
                                 .font(.subheadline.weight(.bold))

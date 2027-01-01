@@ -301,7 +301,61 @@ struct AnalyzedMove: Equatable, Codable, Identifiable {
     let accuracy: Double
     let classification: MoveClassification
     let commentTR: String
+    let opponentPlan: String?
+    let betterIdea: String?
     let openingName: String?
+
+    init(
+        ply: Int,
+        color: PieceColor,
+        moveNumber: Int,
+        san: String,
+        uci: String,
+        fromSquare: Int,
+        toSquare: Int,
+        fenBefore: String,
+        fenAfter: String,
+        clockText: String?,
+        evalBefore: EngineEval,
+        evalAfter: EngineEval,
+        bestMoveUCI: String,
+        bestMoveSAN: String,
+        bestLineUCI: [String],
+        bestLineSAN: [String],
+        topLines: [EngineLineInfo],
+        winPctLoss: Double,
+        accuracy: Double,
+        classification: MoveClassification,
+        commentTR: String,
+        opponentPlan: String? = nil,
+        betterIdea: String? = nil,
+        openingName: String?
+    ) {
+        self.ply = ply
+        self.color = color
+        self.moveNumber = moveNumber
+        self.san = san
+        self.uci = uci
+        self.fromSquare = fromSquare
+        self.toSquare = toSquare
+        self.fenBefore = fenBefore
+        self.fenAfter = fenAfter
+        self.clockText = clockText
+        self.evalBefore = evalBefore
+        self.evalAfter = evalAfter
+        self.bestMoveUCI = bestMoveUCI
+        self.bestMoveSAN = bestMoveSAN
+        self.bestLineUCI = bestLineUCI
+        self.bestLineSAN = bestLineSAN
+        self.topLines = topLines
+        self.winPctLoss = winPctLoss
+        self.accuracy = accuracy
+        self.classification = classification
+        self.commentTR = commentTR
+        self.opponentPlan = opponentPlan
+        self.betterIdea = betterIdea
+        self.openingName = openingName
+    }
 }
 
 struct SideReviewStats: Equatable, Codable {
@@ -393,6 +447,42 @@ enum BoardTheme: String, CaseIterable, Identifiable, Codable {
         case .tournamentBlue: return Color(red: 0.294, green: 0.451, blue: 0.600)
         case .walnut: return Color(red: 0.710, green: 0.533, blue: 0.388)
         case .darkSlate: return Color(red: 0.369, green: 0.408, blue: 0.451)
+        }
+    }
+}
+
+enum PlaybackSpeed: String, CaseIterable, Identifiable, Codable {
+    case slow
+    case normal
+    case fast
+    case instant
+
+    var id: String { rawValue }
+
+    func displayName(isTR: Bool) -> String {
+        switch self {
+        case .slow: return isTR ? "Yavaş" : "Slow"
+        case .normal: return isTR ? "Normal" : "Normal"
+        case .fast: return isTR ? "Hızlı" : "Fast"
+        case .instant: return isTR ? "Anlık" : "Instant"
+        }
+    }
+
+    var stepDelayNanoseconds: UInt64 {
+        switch self {
+        case .slow: return 820_000_000
+        case .normal: return 480_000_000
+        case .fast: return 240_000_000
+        case .instant: return 0
+        }
+    }
+
+    var glideDurationSeconds: Double {
+        switch self {
+        case .slow: return 0.42
+        case .normal: return 0.25
+        case .fast: return 0.14
+        case .instant: return 0.0
         }
     }
 }
