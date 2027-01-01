@@ -4,11 +4,12 @@
 
 ## 1. Installing the IPA
 
-1. Download `ChessReview-iOS.ipa` from the [latest release](https://github.com/ldmraerher/chess-review-ios/releases/latest).
+1. Download `ChessReview-iOS.ipa` (includes the Share Sheet extension, **Signulous** & **AltStore** ready with zero App Group entitlements) or `ChessReview-iOS-NoExtensions.ipa` (single App ID variant) from the [latest release](https://github.com/ldmraerher/chess-review-ios/releases/latest).
 2. Install it on your iPhone using one of the following:
-   - **SideStore / AltStore:** Share or open the `.ipa` inside SideStore/AltStore to sign with your Apple ID and install. When asked about extensions, tap **Keep Extensions** so ChessReview appears inside the iOS Share menu (uses 2 of the 10 weekly App IDs).
-   - **Sideloadly (PC/Mac):** Connect your iPhone, drop `ChessReview-iOS.ipa` into Sideloadly, enter your Apple ID, and click Start.
-   - **TrollStore:** Open the `.ipa` in TrollStore and tap Install (no 7-day expiry).
+   - **Signulous:** Upload `ChessReview-iOS.ipa` in Signulous **Upload App -> Sign App**. No App Group entitlement is needed, so standard & wildcard certificates work cleanly. (If your Signulous profile strips extensions on a game/app, you can also sign `ChessReview-iOS-NoExtensions.ipa` and use Copy Link / PGN.)
+   - **AltStore / SideStore:** Open `ChessReview-iOS.ipa` inside AltStore/SideStore and tap **Keep Extensions** for the Chess.com Share Sheet (uses 2 of 10 weekly App IDs), or **Remove Extensions** (1 App ID) to use clipboard/Shortcuts.
+   - **Sideloadly (PC/Mac):** Connect your iPhone, drop the `.ipa` into Sideloadly, enter your Apple ID, and click Start.
+   - **TrollStore:** Open `ChessReview-iOS.ipa` in TrollStore and tap Install (no 7-day expiry).
 
 ## 2. Reviewing Your Chess.com Games
 

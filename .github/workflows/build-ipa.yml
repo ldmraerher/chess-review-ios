@@ -58,18 +58,22 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             clean build
 
-      - name: Package IPA
+      - name: Package IPA (Full & No-Extensions Variants)
         run: |
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/ChessReview.app Payload/
           zip -r -9 ChessReview-iOS.ipa Payload
-          ls -lh ChessReview-iOS.ipa
+          rm -rf Payload/ChessReview.app/PlugIns
+          zip -r -9 ChessReview-iOS-NoExtensions.ipa Payload
+          ls -lh ChessReview-iOS.ipa ChessReview-iOS-NoExtensions.ipa
 
-      - name: Upload IPA Artifact
+      - name: Upload IPA Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ChessReview-iOS-IPA
-          path: ChessReview-iOS.ipa
+          name: ChessReview-iOS-IPAs
+          path: |
+            ChessReview-iOS.ipa
+            ChessReview-iOS-NoExtensions.ipa
 
       - name: Extract Release Notes
         run: |
@@ -80,12 +84,14 @@ jobs:
           > **Resmi Değildir & Ücretsizdir:** Bağımsız açık kaynaklı (GPL v3) projedir, Chess.com ile bağlantısı yoktur.
 
           #### What's New / Yenilikler & Düzeltmeler
-          - **EN:** Fixed consecutive White/Black board animation mixing; added **Missed Win (`⊘`)** classification with multi-ply "If you played X instead, you could win Y" Coach insights; active-turn highlight on player bars; bundled Share Extension + Chess.com game link TCN resolver.
-          - **TR:** Peş peşe siyah/beyaz geçişlerinde taş animasyonlarının birbirine karışması düzeltildi; "Eğer şunu oynasaydın şunu kazanabilirdin" mantığıyla çalışan **Kaçırılan Fırsat (`⊘`)** analizi ve sıradaki oyuncu göstergesi eklendi.
-          - **Engine:** Bundled Stockfish 19 (`sf_19` + NNUE) running locally on-device (`arm64` NEON).
+          - **EN:** Removed App Group entitlements so both `ChessReview.app` and `ChessReviewShare.appex` re-sign cleanly with **Signulous** (wildcard & custom profiles), **AltStore**, **SideStore**, **Sideloadly**, and **TrollStore** without entitlement mismatch crashes. Also includes `ChessReview-iOS-NoExtensions.ipa` for tight AltStore 10-App-ID quotas. Fixed alternating White/Black board animations and added **Missed Win (`⊘`)** multi-ply Coach insights.
+          - **TR:** **Signulous** (wildcard dahil) ve **AltStore / SideStore / Sideloadly / TrollStore** imzalamalarında profil uyumsuzluğu veya çökme olmaması için App Group entitlement bağımlılığı tamamen kaldırıldı (Paylaş Uzantısı URL şeması ve pano ile çalışır). Ayrıca AltStore App ID kotası dolu kullanıcılar için `ChessReview-iOS-NoExtensions.ipa` eklendi.
 
           #### Install / Kurulum
-          Download `ChessReview-iOS.ipa` below and install via **AltStore**, **SideStore**, **Sideloadly**, or **TrollStore**. See [HOW_TO_USE.md](https://github.com/ldmraerher/chess-review-ios/blob/main/HOW_TO_USE.md) / [HOW_TO_USE.tr.md](https://github.com/ldmraerher/chess-review-ios/blob/main/HOW_TO_USE.tr.md).
+          - **Signulous / AltStore (Keep Extensions) / TrollStore:** Install `ChessReview-iOS.ipa` (includes the Chess.com Share Sheet extension).
+          - **AltStore minimal (1 App ID):** Install `ChessReview-iOS-NoExtensions.ipa` or tap *Remove Extensions* in AltStore; clipboard & `chessreview://latest` still work instantaneously.
+
+          See [HOW_TO_USE.md](https://github.com/ldmraerher/chess-review-ios/blob/main/HOW_TO_USE.md) / [HOW_TO_USE.tr.md](https://github.com/ldmraerher/chess-review-ios/blob/main/HOW_TO_USE.tr.md).
           EOF
 
       - name: Publish GitHub Release
@@ -94,4 +100,6 @@ jobs:
           tag_name: v1.${{ github.run_number }}
           name: ChessReview iOS v1.${{ github.run_number }} (Stockfish 19)
           body_path: release_notes.md
-          files: ChessReview-iOS.ipa
+          files: |
+            ChessReview-iOS.ipa
+            ChessReview-iOS-NoExtensions.ipa

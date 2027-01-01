@@ -4,11 +4,12 @@
 
 ## 1. IPA Kurulumu
 
-1. [Son sürümden](https://github.com/ldmraerher/chess-review-ios/releases/latest) `ChessReview-iOS.ipa` dosyasını indirin.
+1. [Son sürümden](https://github.com/ldmraerher/chess-review-ios/releases/latest) `ChessReview-iOS.ipa` (Paylaş uzantılı, **Signulous** & **AltStore** uyumlu, App Group gerektirmeyen paket) veya tek App ID kullanan `ChessReview-iOS-NoExtensions.ipa` dosyasını indirin.
 2. Aşağıdaki yöntemlerden biriyle iPhone'unuza kurun:
-   - **SideStore / AltStore:** `.ipa` dosyasını SideStore veya AltStore içinde açıp Apple ID'niz ile imzalayarak kurun. Uzantı sorusu çıkarsa Paylaş menüsünde görünmesi için **Keep Extensions** seçeneğini seçin (haftalık 10 App ID hakkının 2'sini kullanır).
-   - **Sideloadly (PC/Mac):** Telefonu bağlayın, `ChessReview-iOS.ipa` dosyasını sürükleyip Start'a basın.
-   - **TrollStore:** TrollStore ile açıp doğrudan kurun (7 gün sınırı olmaz).
+   - **Signulous:** Signulous **Upload App -> Sign App** üzerinden `ChessReview-iOS.ipa` dosyasını yükleyip imzalayın. App Group entitlement bağımlılığı olmadığı için standart/wildcard sertifikalarla sorunsuz çalışır. (İsterseniz eklentisiz `ChessReview-iOS-NoExtensions.ipa` sürümünü de yükleyip Bağlantı/PGN kopyalama ile kullanabilirsiniz.)
+   - **AltStore / SideStore:** `ChessReview-iOS.ipa` dosyasını AltStore/SideStore ile açın; Chess.com Paylaş menüsünde çıkması için **Keep Extensions** seçin (haftalık 10 App ID limitinin 2'sini kullanır), ya da sadece 1 App ID harcamak için **Remove Extensions** diyebilirsiniz.
+   - **Sideloadly (PC/Mac):** Telefonu bağlayın, `.ipa` dosyasını sürükleyip Start'a basın.
+   - **TrollStore:** `ChessReview-iOS.ipa` dosyasını TrollStore ile açıp doğrudan kurun (7 gün sınırı olmaz).
 
 ## 2. Chess.com Maçlarını İnceleme
 

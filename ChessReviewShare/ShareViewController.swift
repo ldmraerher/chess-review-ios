@@ -168,31 +168,7 @@ final class ShareViewController: UIViewController {
         }
     }
 
-    private func sharedGroupIDs() -> [String] {
-        var ids: [String] = []
-        if let extId = Bundle.main.bundleIdentifier {
-            let comps = extId.split(separator: ".").dropLast()
-            if !comps.isEmpty {
-                ids.append("group.\(comps.joined(separator: "."))")
-            }
-        }
-        if !ids.contains("group.com.ldmraerher.chessreview") {
-            ids.append("group.com.ldmraerher.chessreview")
-        }
-        return ids
-    }
-
     private func persistPayload(_ payload: String) {
-        for gid in sharedGroupIDs() {
-            if let defaults = UserDefaults(suiteName: gid) {
-                defaults.set(payload, forKey: "pendingSharePayload")
-                defaults.synchronize()
-            }
-            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: gid) {
-                let fileURL = container.appendingPathComponent("pending_share.txt")
-                try? payload.write(to: fileURL, atomically: true, encoding: .utf8)
-            }
-        }
         UIPasteboard.general.string = payload
     }
 

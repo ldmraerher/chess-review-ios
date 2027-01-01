@@ -4,9 +4,11 @@ All notable changes, bug fixes, and improvements for **ChessReview iOS** are doc
 
 ---
 
-## v1.4 — Alternating Animation Fix, Missed Opportunities & Counterfactual Coach
+## v1.4 — Signulous & AltStore Entitlement Optimization, Animation Fix & Missed Win Coach
 
 ### Fixes / Hata Düzeltmeleri
+- **EN:** Removed `com.apple.security.application-groups` entitlement requirement so both **Signulous** (including wildcard profiles) and **AltStore/SideStore** sign without entitlement mismatch crashes (`ShareViewController` hands off directly via `chessreview://import` URL scheme + clipboard); also publishes `ChessReview-iOS-NoExtensions.ipa`.
+- **TR:** **Signulous** ve **AltStore/SideStore** imzalamalarında profil çakışması olmaması için App Group entitlement gereksinimi kaldırıldı; ayrıca eklentisiz `ChessReview-iOS-NoExtensions.ipa` sürümü eklendi.
 - **EN:** Fixed board glide overlay view identity & transaction batching so consecutive alternating moves (`White` -> `Black` -> `White`) animate cleanly one piece at a time without mixing previous piece animations.
 - **TR:** Peş peşe oynanan beyaz-siyah hamlelerde eski taşın animasyonunun bir sonraki hamleye karışmasına yol açan arayüz kimliği ve kare senkronizasyon hatası düzeltildi; hamleler artık sırayla, tek tek kayarak ilerliyor.
 

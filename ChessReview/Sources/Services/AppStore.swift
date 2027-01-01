@@ -184,7 +184,6 @@ final class AppStore: ObservableObject {
     }
 
     func checkClipboardForPGN() {
-        Task { await consumePendingSharePayloadIfAny() }
         guard clipboardAutoDetect else { return }
         let pb = UIPasteboard.general
         guard pb.changeCount != lastIgnoredPasteChangeCount else { return }
@@ -247,39 +246,6 @@ final class AppStore: ObservableObject {
         errorMessage = l10n.invalidPGN
     }
 
-    private func sharedAppGroupIDs() -> [String] {
-        var ids: [String] = []
-        if let bundleId = Bundle.main.bundleIdentifier, !bundleId.isEmpty {
-            ids.append("group.\(bundleId)")
-        }
-        if !ids.contains("group.com.ldmraerher.chessreview") {
-            ids.append("group.com.ldmraerher.chessreview")
-        }
-        return ids
-    }
-
-    func consumePendingSharePayloadIfAny() async {
-        for gid in sharedAppGroupIDs() {
-            if let defaults = UserDefaults(suiteName: gid),
-               let payload = defaults.string(forKey: "pendingSharePayload")?.trimmingCharacters(in: .whitespacesAndNewlines),
-               !payload.isEmpty {
-                defaults.removeObject(forKey: "pendingSharePayload")
-                defaults.synchronize()
-                await importFromInput(payload, openImmediately: true)
-                return
-            }
-            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: gid) {
-                let fileURL = container.appendingPathComponent("pending_share.txt")
-                if let text = try? String(contentsOf: fileURL, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines),
-                   !text.isEmpty {
-                    try? FileManager.default.removeItem(at: fileURL)
-                    await importFromInput(text, openImmediately: true)
-                    return
-                }
-            }
-        }
-    }
-
     func handleIncomingURL(_ url: URL) async {
         if url.isFileURL {
             if let data = try? Data(contentsOf: url),
@@ -303,23 +269,14 @@ final class AppStore: ObservableObject {
             }
         } else if host == "analyze" || host == "import" {
             if let payload = comps?.queryItems?.first(where: { $0.name == "pgn" || $0.name == "text" || $0.name == "url" })?.value {
-                for gid in sharedAppGroupIDs() {
-                    UserDefaults(suiteName: gid)?.removeObject(forKey: "pendingSharePayload")
-                    if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: gid) {
-                        try? FileManager.default.removeItem(at: container.appendingPathComponent("pending_share.txt"))
-                    }
-                }
                 lastIgnoredPasteChangeCount = UIPasteboard.general.changeCount
                 clipboardDetectedPGN = nil
                 await importFromInput(payload, openImmediately: true)
             } else {
-                await consumePendingSharePayloadIfAny()
-                if activeGame == nil {
-                    checkClipboardForPGN()
-                    if let detected = clipboardDetectedPGN {
-                        dismissClipboardBanner()
-                        await importFromInput(detected, openImmediately: true)
-                    }
+                checkClipboardForPGN()
+                if let detected = clipboardDetectedPGN {
+                    dismissClipboardBanner()
+                    await importFromInput(detected, openImmediately: true)
                 }
             }
         }
