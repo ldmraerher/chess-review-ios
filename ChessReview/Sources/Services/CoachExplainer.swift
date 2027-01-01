@@ -7,6 +7,67 @@ enum CoachExplainer {
         let betterIdea: String?
     }
 
+    struct PVSimulation {
+        let moverCaptures: [PieceType]
+        let netMaterialGain: Int
+        let givesCheck: Bool
+        let deliversMate: Bool
+        let promotedTo: PieceType?
+        let achievedForkTarget: String?
+
+        var bestCapturedPrize: PieceType? {
+            moverCaptures.max(by: { $0.materialValue < $1.materialValue })
+        }
+    }
+
+    static func simulatePV(from startPos: ChessPosition, mover: PieceColor, pvUCI: [String], maxPlies: Int = 6) -> PVSimulation {
+        var pos = startPos
+        let startMat = pos.materialCount(for: mover) - pos.materialCount(for: mover.opposite)
+        var capturedByMover: [PieceType] = []
+        var sawCheck = false
+        var sawMate = false
+        var promoted: PieceType? = nil
+        var forkDesc: String? = nil
+
+        for (i, uci) in pvUCI.prefix(maxPlies).enumerated() {
+            let side = pos.sideToMove
+            guard let (next, mv) = pos.applying(uci: uci) else { break }
+            if side == mover {
+                if let cap = pos.squares[mv.to] {
+                    capturedByMover.append(cap.type)
+                } else if let p = pos.squares[mv.from], p.type == .pawn, mv.to == pos.epSquare {
+                    capturedByMover.append(.pawn)
+                }
+                if let promo = mv.promotion {
+                    promoted = promo
+                }
+                if next.isInCheck(mover.opposite) {
+                    sawCheck = true
+                    if next.legalMoves().isEmpty {
+                        sawMate = true
+                    }
+                }
+                if i == 0 {
+                    let forks = forkTargets(at: mv.to, moverColor: mover, in: next)
+                    if forks.count >= 2 {
+                        forkDesc = "\(forks[0].type.rawValue)-\(forks[1].type.rawValue)"
+                    }
+                }
+            }
+            pos = next
+        }
+
+        let endMat = pos.materialCount(for: mover) - pos.materialCount(for: mover.opposite)
+        return PVSimulation(
+            moverCaptures: capturedByMover,
+            netMaterialGain: endMat - startMat,
+            givesCheck: sawCheck,
+            deliversMate: sawMate,
+            promotedTo: promoted,
+            achievedForkTarget: forkDesc
+        )
+    }
+
     static func explain(
         step: ParsedMoveStep,
         posBefore: ChessPosition,
@@ -15,6 +76,7 @@ enum CoachExplainer {
         bestMoveSAN: String,
         bestLineUCI: [String],
         bestLineSAN: [String],
+        bestLineEval: EngineEval?,
         afterLines: [EngineLineInfo],
         cls: MoveClassification,
         evalBefore: EngineEval,
@@ -26,14 +88,14 @@ enum CoachExplainer {
         let san = step.san
         let color = step.color
         let opp = color.opposite
-        let isError = (cls == .inaccuracy || cls == .mistake || cls == .blunder)
+        let isError = (cls == .inaccuracy || cls == .missed || cls == .mistake || cls == .blunder)
 
         if cls == .book {
-            let opText = openingName.map { "(\($0))" } ?? ""
+            let opText = openingName.map { " (\($0))" } ?? ""
             let s = isTR
-                ? "\(san) bilinen açılış teorisine uygun bir hamle \(opText). Merkez kontrolü ve taş gelişimi için standart yolu koruyor."
-                : "\(san) follows established opening theory \(opText), fighting for the center and developing smoothly."
-            return MoveExplanation(summary: s.replacingOccurrences(of: "  ", with: " "), opponentPlan: nil, betterIdea: nil)
+                ? "\(san) bilinen açılış teorisine uygun bir hamle\(opText). Merkez kontrolü ve taş gelişimi için standart yolu koruyor."
+                : "\(san) follows established opening theory\(opText), fighting for the center and developing smoothly."
+            return MoveExplanation(summary: s, opponentPlan: nil, betterIdea: nil)
         }
 
         if isError {
@@ -41,11 +103,10 @@ enum CoachExplainer {
                 san: san,
                 move: move,
                 color: color,
-                opp: opp,
                 posBefore: posBefore,
                 posAfter: posAfter,
                 bestMoveSAN: bestMoveSAN,
-                bestLineUCI: bestLineUCI,
+                bestLineEval: bestLineEval,
                 evalBefore: evalBefore,
                 evalAfter: evalAfter,
                 cls: cls,
@@ -56,20 +117,24 @@ enum CoachExplainer {
                 posAfter: posAfter,
                 oppColor: opp,
                 afterLines: afterLines,
+                wasMissedWin: (cls == .missed),
                 isTR: isTR
             )
 
-            let better = explainBestChoice(
+            let counterfactual = explainCounterfactual(
+                playedSAN: san,
                 posBefore: posBefore,
+                mover: color,
                 bestMoveUCI: bestMoveUCI,
                 bestMoveSAN: bestMoveSAN,
                 bestLineUCI: bestLineUCI,
                 bestLineSAN: bestLineSAN,
-                evalAfter: evalAfter,
+                bestLineEval: bestLineEval,
+                isMissed: (cls == .missed),
                 isTR: isTR
             )
 
-            return MoveExplanation(summary: whyBad, opponentPlan: oppPlan, betterIdea: better)
+            return MoveExplanation(summary: whyBad, opponentPlan: oppPlan, betterIdea: counterfactual)
         }
 
         let whyGood = explainWhyGood(
@@ -79,23 +144,24 @@ enum CoachExplainer {
             opp: opp,
             posBefore: posBefore,
             posAfter: posAfter,
-            bestLineUCI: bestLineUCI,
             bestLineSAN: bestLineSAN,
             cls: cls,
-            bestMoveSAN: bestMoveSAN,
             evalAfter: evalAfter,
             isTR: isTR
         )
 
         var altIdea: String? = nil
         if cls == .good, bestMoveSAN != san {
-            altIdea = explainBestChoice(
+            altIdea = explainCounterfactual(
+                playedSAN: san,
                 posBefore: posBefore,
+                mover: color,
                 bestMoveUCI: bestMoveUCI,
                 bestMoveSAN: bestMoveSAN,
                 bestLineUCI: bestLineUCI,
                 bestLineSAN: bestLineSAN,
-                evalAfter: evalAfter,
+                bestLineEval: bestLineEval,
+                isMissed: false,
                 isTR: isTR
             )
         }
@@ -103,22 +169,34 @@ enum CoachExplainer {
         return MoveExplanation(summary: whyGood, opponentPlan: nil, betterIdea: altIdea)
     }
 
-    // MARK: - Why Bad / Opponent Refutation / Best Choice
+    // MARK: - Why Bad / Missed
 
     private static func explainWhyBad(
         san: String,
         move: ChessMove,
         color: PieceColor,
-        opp: PieceColor,
         posBefore: ChessPosition,
         posAfter: ChessPosition,
         bestMoveSAN: String,
-        bestLineUCI: [String],
+        bestLineEval: EngineEval?,
         evalBefore: EngineEval,
         evalAfter: EngineEval,
         cls: MoveClassification,
         isTR: Bool
     ) -> String {
+        if cls == .missed {
+            if let bEval = bestLineEval, bEval.isMate && ((color == .white && bEval.mateWhite > 0) || (color == .black && bEval.mateWhite < 0)) {
+                let m = abs(bEval.mateWhite)
+                return isTR
+                    ? "Kritik mat fırsatı kaçtı! \(san) yerine tahtada \(m) hamlede zorunlu mat getiren \(bestMoveSAN) hamlesi vardı."
+                    : "Missed checkmate! Instead of \(san), \(bestMoveSAN) forced mate in \(m)."
+            }
+            let bestLabel = bestLineEval?.formattedLabel ?? evalBefore.formattedLabel
+            return isTR
+                ? "Kaçırılan fırsat! \(san) oynayarak elindeki güçlü taktik/kazanç şansını kaçırdın (\(bestLabel) → \(evalAfter.formattedLabel))."
+                : "Missed win! \(san) lets a strong tactical advantage slip away (\(bestLabel) -> \(evalAfter.formattedLabel))."
+        }
+
         let movedPiece = posAfter.squares[move.to]
         let hangingNow = hangingPieces(for: color, in: posAfter)
         let hangingBeforeSet = Set(hangingPieces(for: color, in: posBefore).map { $0.square })
@@ -175,10 +253,13 @@ enum CoachExplainer {
             : "\(san) \(severity) (\(evalBefore.formattedLabel) -> \(evalAfter.formattedLabel))."
     }
 
+    // MARK: - Opponent Reply (How Opponent Punishes)
+
     private static func explainOpponentReply(
         posAfter: ChessPosition,
         oppColor: PieceColor,
         afterLines: [EngineLineInfo],
+        wasMissedWin: Bool,
         isTR: Bool
     ) -> String? {
         guard let line = afterLines.first, let firstUCI = line.pvUCI.first,
@@ -188,68 +269,106 @@ enum CoachExplainer {
 
         let oppSAN = line.pvSAN.first ?? posAfter.san(for: oppMove)
         let pvPreview = line.pvSAN.prefix(4).joined(separator: " ")
+        let sim = simulatePV(from: posAfter, mover: oppColor, pvUCI: line.pvUCI, maxPlies: 5)
 
-        var motifs: [String] = []
         let givesCheck = oppAfter.isInCheck(oppColor.opposite)
         let captured = posAfter.squares[oppMove.to]
         let forked = forkTargets(at: oppMove.to, moverColor: oppColor, in: oppAfter)
 
-        if line.eval.isMate && ((oppColor == .white && line.eval.mateWhite > 0) || (oppColor == .black && line.eval.mateWhite < 0)) {
-            let m = abs(line.eval.mateWhite)
-            motifs.append(isTR ? "\(m) hamlede mat saldırısı başlatabilir" : "launches a forced mate in \(m)")
+        let actionPhrase: String
+        if sim.deliversMate || (line.eval.isMate && ((oppColor == .white && line.eval.mateWhite > 0) || (oppColor == .black && line.eval.mateWhite < 0))) {
+            let m = max(1, abs(line.eval.mateWhite))
+            actionPhrase = isTR ? "\(m) hamlede mat saldırısı başlatabilir" : "launches a forced mate in \(m)"
         } else if let c = captured, c.type != .pawn {
             let capSq = ChessMove.squareName(oppMove.to)
             let pName = pieceName(c.type, isTR: isTR)
-            motifs.append(isTR ? "\(capSq) karesindeki \(pName) taşını alabilir" : "wins the \(pName) on \(capSq)")
+            actionPhrase = isTR ? "\(capSq) karesindeki \(pName) taşını alabilir" : "wins the \(pName) on \(capSq)"
         } else if forked.count >= 2 {
             let t1 = pieceName(forked[0].type, isTR: isTR)
             let t2 = pieceName(forked[1].type, isTR: isTR)
-            motifs.append(isTR ? "\(t1) ve \(t2) taşlarına aynı anda çatal/çifte saldırı kurabilir" : "creates a double attack on \(t1) and \(t2)")
+            actionPhrase = isTR ? "\(t1) ve \(t2) taşlarına aynı anda çatal/çifte saldırı kurabilir" : "creates a double attack on \(t1) and \(t2)"
+        } else if let prize = sim.bestCapturedPrize, sim.netMaterialGain >= 2 {
+            let pName = pieceName(prize, isTR: isTR)
+            actionPhrase = isTR ? "devamında \(pName) veya net materyal (+ \(sim.netMaterialGain)) kazanabilir" : "wins the \(pName) or +\(sim.netMaterialGain) material cleanly"
         } else if givesCheck {
-            motifs.append(isTR ? "şah çekerek inisiyatifi ve saldırıyı eline alabilir" : "seizes the initiative with check and keeps pressing")
-        } else if let capturedPawn = captured, capturedPawn.type == .pawn {
+            actionPhrase = isTR ? "şah çekerek inisiyatifi ve saldırıyı eline alabilir" : "seizes the initiative with check and keeps pressing"
+        } else if let cPawn = captured, cPawn.type == .pawn {
             let capSq = ChessMove.squareName(oppMove.to)
-            motifs.append(isTR ? "\(capSq) piyonunu ücretsiz kazanıp yapıyı dağıtabilir" : "wins the pawn on \(capSq) and damages the structure")
+            actionPhrase = isTR ? "\(capSq) piyonunu ücretsiz kazanıp yapıyı bozabilir" : "wins the pawn on \(capSq) and damages the structure"
+        } else if let th = highValueThreats(from: oppMove.to, moverColor: oppColor, in: oppAfter).first {
+            let sqName = ChessMove.squareName(th.square)
+            let pName = pieceName(th.type, isTR: isTR)
+            actionPhrase = isTR ? "\(sqName) karesindeki \(pName) taşına baskı kurup oyuna tutunabilir" : "pressures the \(pName) on \(sqName) to build counterplay"
+        } else if wasMissedWin {
+            actionPhrase = isTR ? "bu sayede savunmayı toparlayıp oyunu dengeleyebilir" : "consolidates their defense and escapes"
         } else {
-            let threats = highValueThreats(from: oppMove.to, moverColor: oppColor, in: oppAfter)
-            if let th = threats.first {
-                let sqName = ChessMove.squareName(th.square)
-                let pName = pieceName(th.type, isTR: isTR)
-                motifs.append(isTR ? "\(sqName) karesindeki \(pName) taşına baskı kurup konum üstünlüğü alabilir" : "targets the \(pName) on \(sqName) to build strong pressure")
-            } else {
-                motifs.append(isTR ? "hatları açıp en aktif kareleri ele geçirebilir" : "seizes key open squares and active piece coordination")
-            }
+            actionPhrase = isTR ? "aktif kareleri ele geçirip konumsal üstünlük kurabilir" : "seizes active squares and strengthens coordination"
         }
 
-        let motifText = motifs.first ?? ""
         if isTR {
-            return "Rakip nasıl değerlendirebilir? \(oppSAN) oynayarak \(motifText) (\(pvPreview))."
+            return "Rakip nasıl değerlendirebilir? \(oppSAN) oynayarak \(actionPhrase) (\(pvPreview))."
         } else {
-            return "How opponent can punish: \(oppSAN) \(motifText) (\(pvPreview))."
+            return "How opponent can respond: \(oppSAN) \(actionPhrase) (\(pvPreview))."
         }
     }
 
-    private static func explainBestChoice(
+    // MARK: - Counterfactual "If you played X instead, you could win Y"
+
+    private static func explainCounterfactual(
+        playedSAN: String,
         posBefore: ChessPosition,
+        mover: PieceColor,
         bestMoveUCI: String,
         bestMoveSAN: String,
         bestLineUCI: [String],
         bestLineSAN: [String],
-        evalAfter: EngineEval,
+        bestLineEval: EngineEval?,
+        isMissed: Bool,
         isTR: Bool
     ) -> String? {
         guard let (afterBest, bm) = posBefore.applying(uci: bestMoveUCI) else {
-            return isTR ? "Daha iyi olan \(bestMoveSAN) idi." : "Better was \(bestMoveSAN)."
+            return isTR ? "\(playedSAN) yerine \(bestMoveSAN) daha güçlüydü." : "Instead of \(playedSAN), \(bestMoveSAN) was stronger."
         }
 
-        let mover = posBefore.sideToMove
-        let reason = corePositiveMotif(move: bm, posBefore: posBefore, posAfter: afterBest, mover: mover, isTR: isTR)
-        let pvText = bestLineSAN.prefix(4).joined(separator: " ")
+        let sim = simulatePV(from: posBefore, mover: mover, pvUCI: bestLineUCI.isEmpty ? [bestMoveUCI] : bestLineUCI, maxPlies: 6)
+        let firstMotif = corePositiveMotif(move: bm, posBefore: posBefore, posAfter: afterBest, mover: mover, isTR: isTR).lowercasingFirst()
+        let pvText = bestLineSAN.prefix(5).joined(separator: " ")
+
+        let isMateLine = sim.deliversMate || ((bestLineEval?.isMate == true) &&
+            ((mover == .white && (bestLineEval?.mateWhite ?? 0) > 0) || (mover == .black && (bestLineEval?.mateWhite ?? 0) < 0)))
+
+        let prizeClause: String
+        if isMateLine {
+            let m = max(1, abs(bestLineEval?.mateWhite ?? 3))
+            prizeClause = isTR
+                ? "rakip şaha karşı \(m) hamlede zorunlu mat yapabilirdin"
+                : "you could force checkmate in \(m) moves"
+        } else if let promo = sim.promotedTo {
+            let pName = pieceName(promo, isTR: isTR)
+            prizeClause = isTR
+                ? "piyonunu \(pName) olarak terfi ettirip oyunu koparabilirdin"
+                : "you could promote a pawn to a \(pName) and win decisively"
+        } else if let prize = sim.bestCapturedPrize, sim.netMaterialGain >= 2 {
+            let pName = pieceName(prize, isTR: isTR)
+            prizeClause = isTR
+                ? "\(firstMotif) — devamında net olarak rakibin \(pName) taşını kazanabilirdin (+\(sim.netMaterialGain) puan)"
+                : "\(firstMotif) — winning the opponent's \(pName) cleanly (+\(sim.netMaterialGain) material)"
+        } else if let cap = posBefore.squares[bm.to] {
+            let pName = pieceName(cap.type, isTR: isTR)
+            let sqName = ChessMove.squareName(bm.to)
+            prizeClause = isTR
+                ? "\(sqName) karesindeki \(pName) taşını alıp somut kazanç elde edebilirdin"
+                : "you could capture the \(pName) on \(sqName) for a concrete advantage"
+        } else {
+            prizeClause = isTR
+                ? "\(firstMotif) ve konumda \(isMissed ? "kazandıran" : "belirgin") üstünlük kurabilirdin"
+                : "you could \(firstMotif) and seize a clear advantage"
+        }
 
         if isTR {
-            return "Neden \(bestMoveSAN) daha iyiydi? \(reason) (\(pvText))."
+            return "Eğer \(playedSAN) yerine \(bestMoveSAN) oynasaydın: \(prizeClause) (\(pvText))."
         } else {
-            return "Why \(bestMoveSAN) was stronger: \(reason) (\(pvText))."
+            return "If you played \(bestMoveSAN) instead of \(playedSAN): \(prizeClause) (\(pvText))."
         }
     }
 
@@ -262,10 +381,8 @@ enum CoachExplainer {
         opp: PieceColor,
         posBefore: ChessPosition,
         posAfter: ChessPosition,
-        bestLineUCI: [String],
         bestLineSAN: [String],
         cls: MoveClassification,
-        bestMoveSAN: String,
         evalAfter: EngineEval,
         isTR: Bool
     ) -> String {
@@ -290,12 +407,8 @@ enum CoachExplainer {
             return isTR
                 ? "\(san)! Konumu ayakta tutan veya kazancı koruyan tek hamle: \(reason)\(pvHint)."
                 : "\(san)! The only strong move here: \(reason)\(pvHint)."
-        case .best, .excellent, .good, .book:
-            return isTR
-                ? "\(san): \(reason)\(pvHint)."
-                : "\(san): \(reason)\(pvHint)."
         default:
-            return isTR ? "\(san): \(reason)." : "\(san): \(reason)."
+            return "\(san): \(reason)\(pvHint)."
         }
     }
 
@@ -354,7 +467,6 @@ enum CoachExplainer {
                 : "Captures the \(vName) on \(capSq) to gain a concrete edge"
         }
 
-        // Check if saved a threatened piece
         let wasHung = hangingPieces(for: mover, in: posBefore).contains { $0.square == move.from && $0.type != .pawn }
         let safeNow = !isHungryTarget(sq: move.to, moverColor: mover, in: posAfter)
         if wasHung && safeNow, let p = piece {
@@ -379,7 +491,7 @@ enum CoachExplainer {
                 : "Pressures the \(tName) on \(sqName), forcing the opponent to defend"
         }
 
-        let centralSquares: Set<Int> = [27, 28, 35, 36] // d4, e4, d5, e5
+        let centralSquares: Set<Int> = [27, 28, 35, 36]
         if centralSquares.contains(move.to) {
             return isTR
                 ? "Merkez karesini kontrol ederek taşlara daha geniş hareket alanı açıyor"

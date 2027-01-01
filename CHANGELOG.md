@@ -4,6 +4,18 @@ All notable changes, bug fixes, and improvements for **ChessReview iOS** are doc
 
 ---
 
+## v1.4 — Alternating Animation Fix, Missed Opportunities & Counterfactual Coach
+
+### Fixes / Hata Düzeltmeleri
+- **EN:** Fixed board glide overlay view identity & transaction batching so consecutive alternating moves (`White` -> `Black` -> `White`) animate cleanly one piece at a time without mixing previous piece animations.
+- **TR:** Peş peşe oynanan beyaz-siyah hamlelerde eski taşın animasyonunun bir sonraki hamleye karışmasına yol açan arayüz kimliği ve kare senkronizasyon hatası düzeltildi; hamleler artık sırayla, tek tek kayarak ilerliyor.
+
+### Improvements / İyileştirmeler
+- **EN:** Added dedicated **Missed Win (`⊘`)** classification and multi-ply variation simulation in Coach explanations: shows specifically *what* you could have achieved and *which piece/mate* you could have won if you had played the engine's move instead.
+- **TR:** Ayrı **Kaçırılan Fırsat (`⊘`)** sınıfı ve çok hamleli varyant simülasyonu eklendi; koç kartı "Eğer bunun yerine X oynasaydın şunu yapıp şu taşı/matı kazanabilirdin" şeklinde somut fırsatları ve sıra göstergesini sunar.
+
+---
+
 ## v1.3 — Share Extension, Game Link Import, Coach Reasoning & Animated Playback
 
 ### Features & Improvements / Yenilikler & İyileştirmeler

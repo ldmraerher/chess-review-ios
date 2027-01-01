@@ -166,6 +166,7 @@ enum MoveClassification: String, Codable, CaseIterable, Identifiable {
     case good
     case book
     case inaccuracy
+    case missed
     case mistake
     case blunder
 
@@ -180,6 +181,7 @@ enum MoveClassification: String, Codable, CaseIterable, Identifiable {
         case .good: return "•"
         case .book: return "📖"
         case .inaccuracy: return "?!"
+        case .missed: return "⊘"
         case .mistake: return "?"
         case .blunder: return "??"
         }
@@ -194,6 +196,7 @@ enum MoveClassification: String, Codable, CaseIterable, Identifiable {
         case .good: return "✓"
         case .book: return "📖"
         case .inaccuracy: return "?!"
+        case .missed: return "⊘"
         case .mistake: return "?"
         case .blunder: return "??"
         }
@@ -208,6 +211,7 @@ enum MoveClassification: String, Codable, CaseIterable, Identifiable {
         case .good: return isTR ? "İyi" : "Good"
         case .book: return isTR ? "Kitap" : "Book"
         case .inaccuracy: return isTR ? "Kusur" : "Inaccuracy"
+        case .missed: return isTR ? "Kaçırılan Fırsat" : "Missed Win"
         case .mistake: return isTR ? "Hata" : "Mistake"
         case .blunder: return isTR ? "Büyük Hata" : "Blunder"
         }
@@ -224,6 +228,7 @@ enum MoveClassification: String, Codable, CaseIterable, Identifiable {
         case .good: return Color(red: 0.50, green: 0.65, blue: 0.31)
         case .book: return Color(red: 0.66, green: 0.55, blue: 0.39)
         case .inaccuracy: return Color(red: 0.97, green: 0.78, blue: 0.19)
+        case .missed: return Color(red: 0.91, green: 0.38, blue: 0.25)
         case .mistake: return Color(red: 0.90, green: 0.57, blue: 0.17)
         case .blunder: return Color(red: 0.79, green: 0.20, blue: 0.19)
         }
@@ -470,18 +475,18 @@ enum PlaybackSpeed: String, CaseIterable, Identifiable, Codable {
 
     var stepDelayNanoseconds: UInt64 {
         switch self {
-        case .slow: return 820_000_000
-        case .normal: return 480_000_000
-        case .fast: return 240_000_000
+        case .slow: return 900_000_000
+        case .normal: return 560_000_000
+        case .fast: return 310_000_000
         case .instant: return 0
         }
     }
 
     var glideDurationSeconds: Double {
         switch self {
-        case .slow: return 0.42
-        case .normal: return 0.25
-        case .fast: return 0.14
+        case .slow: return 0.38
+        case .normal: return 0.24
+        case .fast: return 0.13
         case .instant: return 0.0
         }
     }

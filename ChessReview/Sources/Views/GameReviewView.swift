@@ -155,7 +155,7 @@ struct GameReviewView: View {
         guard start < analyzedMoves.count else { return nil }
         for i in start..<analyzedMoves.count {
             let cls = analyzedMoves[i].classification
-            if cls == .brilliant || cls == .great || cls == .inaccuracy || cls == .mistake || cls == .blunder {
+            if cls == .brilliant || cls == .great || cls == .inaccuracy || cls == .missed || cls == .mistake || cls == .blunder {
                 return i
             }
         }
@@ -385,11 +385,17 @@ struct GameReviewView: View {
         let adv = (color == .white) ? capInfo.whiteAdvantage : -capInfo.whiteAdvantage
         let clock = clockFor(color: color)
 
+        let isTurnToMove = (displayedPosition.sideToMove == color)
         return HStack(spacing: 7) {
-            RoundedRectangle(cornerRadius: 4)
-                .fill(color == .white ? Color.white : Color(red: 0.24, green: 0.23, blue: 0.21))
-                .frame(width: 16, height: 16)
-                .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.white.opacity(0.25), lineWidth: 1))
+            ZStack {
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(color == .white ? Color.white : Color(red: 0.24, green: 0.23, blue: 0.21))
+                    .frame(width: 16, height: 16)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 4)
+                            .stroke(isTurnToMove ? Color(red: 0.51, green: 0.71, blue: 0.30) : Color.white.opacity(0.25), lineWidth: isTurnToMove ? 2 : 1)
+                    )
+            }
 
             Text(name)
                 .font(.caption.weight(.bold))
@@ -586,7 +592,7 @@ struct GameReviewView: View {
             .background(Color(red: 0.17, green: 0.22, blue: 0.16))
             .cornerRadius(12)
         } else if let am = currentAnalyzedMove {
-            let canRetry = (am.classification == .inaccuracy || am.classification == .mistake || am.classification == .blunder)
+            let canRetry = (am.classification == .inaccuracy || am.classification == .missed || am.classification == .mistake || am.classification == .blunder)
             let coachContent = VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 8) {
                     Text(am.classification.badgeText)
@@ -917,8 +923,10 @@ struct GameReviewView: View {
     private func navigateStepByStep(to targetPly: Int) {
         cancelPlayback()
         let clamped = max(-1, min(totalPlies - 1, targetPly))
-        let delayNs = store.playbackSpeed.stepDelayNanoseconds
-        if delayNs == 0 || abs(clamped - currentPlyIndex) <= 1 {
+        let glideNs = UInt64(store.playbackSpeed.glideDurationSeconds * 1_000_000_000)
+        let rawDelayNs = store.playbackSpeed.stepDelayNanoseconds
+        let stepNs = max(rawDelayNs, glideNs > 0 ? glideNs + 150_000_000 : 0)
+        if rawDelayNs == 0 || abs(clamped - currentPlyIndex) <= 1 {
             lastStepDirection = (clamped >= currentPlyIndex) ? 1 : -1
             currentPlyIndex = clamped
             return
@@ -931,7 +939,7 @@ struct GameReviewView: View {
                 lastStepDirection = dir
                 currentPlyIndex += dir
                 if currentPlyIndex == clamped { break }
-                try? await Task.sleep(nanoseconds: delayNs)
+                try? await Task.sleep(nanoseconds: stepNs)
             }
             steppingTargetPly = nil
             playbackTask = nil

@@ -101,7 +101,7 @@ struct EvalGraphView: View {
                     )
 
                     ForEach(moves) { m in
-                        if m.classification == .blunder || m.classification == .mistake || m.classification == .brilliant || m.classification == .great {
+                        if m.classification == .blunder || m.classification == .mistake || m.classification == .missed || m.classification == .brilliant || m.classification == .great {
                             let x = w * CGFloat(m.ply + 1) / CGFloat(totalPoints)
                             let y = yPos(for: m.evalAfter, height: h)
                             Circle()

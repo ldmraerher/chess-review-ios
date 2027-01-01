@@ -80,8 +80,8 @@ jobs:
           > **Resmi Değildir & Ücretsizdir:** Bağımsız açık kaynaklı (GPL v3) projedir, Chess.com ile bağlantısı yoktur.
 
           #### What's New / Yenilikler & Düzeltmeler
-          - **EN:** Added iOS Share Extension (`ChessReviewShare`) to share games directly from Chess.com; added instant game-link & TCN resolver; added tactical Coach explanations (why a move is good/bad + opponent refutations); added smooth step-by-step piece playback with configurable speed in Settings.
-          - **TR:** Chess.com'da **Oyunu Paylaş** ekranında doğrudan görünen iOS Paylaş Uzantısı eklendi; paylaşılan oyun linkleri anında çözülür hale getirildi; hamlelerin neden iyi/kötü olduğunu ve rakibin nasıl değerlendirebileceğini anlatan Koç açıklamaları ile Ayarlar'dan kontrol edilebilen akıcı adım adım oynatma hızı eklendi.
+          - **EN:** Fixed consecutive White/Black board animation mixing; added **Missed Win (`⊘`)** classification with multi-ply "If you played X instead, you could win Y" Coach insights; active-turn highlight on player bars; bundled Share Extension + Chess.com game link TCN resolver.
+          - **TR:** Peş peşe siyah/beyaz geçişlerinde taş animasyonlarının birbirine karışması düzeltildi; "Eğer şunu oynasaydın şunu kazanabilirdin" mantığıyla çalışan **Kaçırılan Fırsat (`⊘`)** analizi ve sıradaki oyuncu göstergesi eklendi.
           - **Engine:** Bundled Stockfish 19 (`sf_19` + NNUE) running locally on-device (`arm64` NEON).
 
           #### Install / Kurulum
